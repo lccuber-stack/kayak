@@ -7,96 +7,103 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Kajak" />
   <meta name="theme-color" content="#071526" />
-  <title>Kajak v1.1.1</title>
+  <title>Kajak v1.2.1</title>
 
   <!-- Tailwind CSS for crisp responsive UI -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js for 3D Temple Run-style river world -->
+
+  <!-- Three.js for 3D Temple Run-style river rapids -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- Google Fonts: Outfit (arcade display) & Inter (UI) -->
+
+  <!-- Google Fonts: Inter + Outfit for bold arcade headers -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
 
   <style>
     :root {
-      --bg-deep: #071526;
-      --panel-bg: rgba(11, 29, 51, 0.86);
-      --accent-cyan: #22d3ee;
-      --accent-amber: #fbbf24;
-      --accent-coral: #fb7185;
+      color-scheme: dark;
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
       overflow: hidden;
-      background-color: var(--bg-deep);
+      background-color: #071526;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #f8fafc;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
       touch-action: manipulation;
     }
-
     .font-display {
-      font-family: 'Outfit', system-ui, sans-serif;
+      font-family: 'Outfit', 'Inter', sans-serif;
     }
-
-    /* Arcade glossy button styling */
-    .arcade-btn {
-      position: relative;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-
-    .arcade-btn:active,
-    .arcade-btn.is-pressed {
-      transform: translateY(3px) scale(0.98);
-      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      filter: brightness(1.15);
-    }
-
-    /* Canvas fills its responsive stage */
-    #gameCanvas {
+    canvas {
       display: block;
       width: 100%;
       height: 100%;
-      background: #0b4f6c;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
     }
 
-    /* Subtle pulse for live BLE status */
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
+    /* Tactile Arcade Buttons */
+    .arcade-btn {
+      transition: transform 0.1s ease, box-shadow 0.15s ease, filter 0.15s ease;
     }
-    .dot-pulse {
-      animation: pulseDot 1.6s infinite ease-in-out;
+    .arcade-btn:active {
+      transform: translateY(2px) scale(0.97);
     }
 
-    /* Safe area padding for iPhone notch/home bar */
+    .paddle-pad {
+      background: linear-gradient(180deg, rgba(30, 58, 95, 0.92) 0%, rgba(15, 33, 58, 0.96) 100%);
+      box-shadow: 0 4px 0 rgba(4, 12, 24, 0.9), inset 0 1px 0 rgba(125, 211, 252, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+    }
+    .paddle-pad:active, .paddle-pad.is-active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(4, 12, 24, 0.9), inset 0 1px 0 rgba(125, 211, 252, 0.5);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.95) 0%, rgba(15, 58, 86, 0.98) 100%);
+      border-color: rgba(56, 189, 248, 0.8);
+    }
+
+    .glass-panel {
+      background: rgba(10, 25, 47, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(125, 211, 252, 0.18);
+    }
+
+    /* Safe-area padding for notched iPhones & iPads */
     .safe-top {
       padding-top: max(0.5rem, env(safe-area-inset-top));
     }
     .safe-bottom {
       padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
     }
+
+    /* Warning pulse for incoming thrown objects */
+    @keyframes warnBounce {
+      0%, 100% { transform: translateY(-50%) scale(1); }
+      50% { transform: translateY(-50%) scale(1.06); }
+    }
+    .warn-pulse {
+      animation: warnBounce 0.45s infinite ease-in-out;
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full overflow-hidden bg-[#071526]">
 
-  <!-- ==================== TOP HUD BAR ==================== -->
+  <!-- ==================== TOP HUD BAR (3-Column Aligned Grid) ==================== -->
   <header class="safe-top shrink-0 z-20 w-full px-3 pb-2 bg-[#071526]/95 border-b border-cyan-500/20 backdrop-blur-md">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+    <div class="max-w-5xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-2">
 
-      <!-- Left: Brand + Score & Multiplier -->
+      <!-- Left: Logo + Coin Score & Best (Vertically Centered) -->
       <div class="flex items-center gap-2.5 min-w-0">
         <!-- Mini Inline SVG Logo -->
         <div class="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/20 shrink-0">
@@ -107,39 +114,42 @@
           </svg>
         </div>
 
-        <div class="flex items-baseline gap-2.5">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold leading-none">Score</div>
-            <div id="hudScore" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight tabular-nums">0</div>
+        <div class="flex items-center gap-2 sm:gap-3 h-9 px-2.5 rounded-xl bg-slate-900/75 border border-white/10">
+          <!-- Coin Score -->
+          <div class="flex items-center gap-1.5">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-display font-black text-[11px] shadow-sm shadow-amber-400/40">$</span>
+            <div class="flex flex-col justify-center leading-none">
+              <span class="text-[9px] uppercase tracking-wider text-amber-300/80 font-semibold">Coins</span>
+              <span id="hudScore" class="font-display text-base sm:text-lg font-extrabold text-white tabular-nums">0</span>
+            </div>
           </div>
 
-          <div id="hudComboBadge" class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-display font-bold text-xs sm:text-sm tabular-nums transition-transform">
-            x1
-          </div>
+          <div class="hidden sm:block w-px h-5 bg-white/10"></div>
 
-          <div class="hidden sm:block">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Best</div>
-            <div id="hudBest" class="font-display text-sm sm:text-base font-bold text-slate-200 leading-tight tabular-nums">0</div>
+          <!-- Best Coins -->
+          <div class="hidden sm:flex flex-col justify-center leading-none">
+            <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Best</span>
+            <span id="hudBest" class="font-display text-sm font-bold text-slate-200 tabular-nums">0</span>
           </div>
         </div>
       </div>
 
-      <!-- Center: Hull HP Hearts -->
-      <div id="hudHearts" class="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-900/70 border border-white/10">
+      <!-- Center: Hull HP Hearts (True Center) -->
+      <div id="hudHearts" class="flex items-center justify-center gap-1.5 h-9 px-3 rounded-xl bg-slate-900/75 border border-white/10">
         <!-- Populated dynamically -->
       </div>
 
-      <!-- Right: Cube BLE, Settings, Update -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Right: Uniform h-9 Buttons (GAN Cube, Settings, Update) -->
+      <div class="flex items-center justify-end gap-1.5 shrink-0">
         <!-- GAN Cube Connect Pill -->
-        <button id="btnCubeModal" class="arcade-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-100">
-          <span id="bleDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <button id="btnCubeModal" class="arcade-btn h-9 flex items-center gap-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-100">
+          <span id="bleDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
           <span id="bleLabel" class="hidden sm:inline">GAN Cube</span>
-          <span id="bleMovePill" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 font-mono text-[11px] font-bold"></span>
+          <span id="bleMovePill" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 font-mono text-[11px] font-bold leading-none"></span>
         </button>
 
         <!-- Settings Button -->
-        <button id="btnSettings" aria-label="Settings" class="arcade-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200">
+        <button id="btnSettings" aria-label="Settings" class="arcade-btn h-9 w-9 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200">
           <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -147,12 +157,12 @@
         </button>
 
         <!-- Update / Version Button -->
-        <button id="btnUpdate" title="Force reload latest version" class="arcade-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-semibold text-slate-300">
-          <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btnUpdate" title="Force reload latest version" class="arcade-btn h-9 flex items-center gap-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-semibold text-slate-300">
+          <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
-          <span id="versionTag">v1.1.1</span>
+          <span id="versionTag">v1.2.1</span>
         </button>
       </div>
     </div>
@@ -163,16 +173,59 @@
     <div id="canvasWrapper" class="relative w-full h-full mx-auto overflow-hidden">
       <canvas id="gameCanvas"></canvas>
 
+      <!-- Damage / Boost Screen Vignette Overlay -->
+      <div id="screenVignette" class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-200"></div>
+
+      <!-- Top-Left Viewport Telemetry: FPS Counter & Distance/Speed -->
+      <div class="pointer-events-none absolute top-3 left-3 z-10 flex flex-col gap-1.5">
+        <div id="fpsCounter" class="px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-sm border border-white/10 font-mono text-[11px] font-bold text-emerald-400 tabular-nums w-fit">
+          60 FPS
+        </div>
+        <div id="telemetryPill" class="hidden px-2.5 py-1 rounded-lg bg-slate-950/65 backdrop-blur-sm border border-white/10 text-[11px] font-semibold text-cyan-100 tabular-nums flex items-center gap-2 w-fit">
+          <span id="hudDistance">0m</span>
+          <span class="text-white/30">|</span>
+          <span id="hudSpeed">22 km/h</span>
+        </div>
+      </div>
+
+      <!-- Top-Center Active Power-Up Status Pills -->
+      <div id="powerupHud" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2">
+        <div id="pillMagnet" class="hidden flex items-center gap-1.5 px-3 py-1 rounded-full bg-fuchsia-600/85 border border-fuchsia-300/60 text-white text-xs font-bold shadow-lg backdrop-blur-sm">
+          <span>🧲 MAGNET</span>
+          <span id="timerMagnet" class="font-mono tabular-nums">7s</span>
+        </div>
+        <div id="pillShield" class="hidden flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/85 border border-cyan-200/70 text-slate-950 text-xs font-extrabold shadow-lg backdrop-blur-sm">
+          <span>🛡️ SHIELD ACTIVE</span>
+        </div>
+      </div>
+
+      <!-- Left & Right Edge Throw Warning Indicators -->
+      <div id="warnLeft" class="hidden pointer-events-none absolute left-3 top-1/2 z-10 warn-pulse flex items-center gap-2 px-3 py-2 rounded-2xl bg-rose-600/90 border-2 border-amber-300 text-white shadow-xl backdrop-blur-sm">
+        <span class="text-lg leading-none">⚠️</span>
+        <div class="leading-tight">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-amber-200">Left Bank!</div>
+          <div id="warnLeftText" class="font-display font-extrabold text-sm">BOULDER</div>
+        </div>
+      </div>
+
+      <div id="warnRight" class="hidden pointer-events-none absolute right-3 top-1/2 z-10 warn-pulse flex items-center gap-2 px-3 py-2 rounded-2xl bg-rose-600/90 border-2 border-amber-300 text-white shadow-xl backdrop-blur-sm">
+        <div class="leading-tight text-right">
+          <div class="text-[10px] uppercase tracking-wider font-bold text-amber-200">Right Bank!</div>
+          <div id="warnRightText" class="font-display font-extrabold text-sm">BARREL</div>
+        </div>
+        <span class="text-lg leading-none">⚠️</span>
+      </div>
+
       <!-- Crisp 2D Floating Score Popups over 3D Scene -->
       <div id="floatingLayer" class="pointer-events-none absolute inset-0 z-10 overflow-hidden"></div>
 
-      <!-- START / TITLE OVERLAY -->
-      <div id="overlayStart" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/60 backdrop-blur-sm text-center">
-        <div class="w-16 h-16 mb-3 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-xl shadow-cyan-500/30 border border-white/25">
-          <svg viewBox="0 0 48 48" class="w-11 h-11" fill="none">
-            <path d="M24 5 C31 14 31 34 24 43 C17 34 17 14 24 5 Z" fill="#fb923c" stroke="#fff" stroke-width="2.2"/>
-            <line x1="9" y1="30" x2="39" y2="18" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
-            <rect x="19" y="19" width="10" height="10" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+      <!-- ==================== START OVERLAY ==================== -->
+      <div id="overlayStart" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-[#071526]/70 backdrop-blur-sm">
+        <div class="w-16 h-16 mb-3 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-xl shadow-cyan-500/30">
+          <svg viewBox="0 0 64 64" class="w-11 h-11" fill="none">
+            <path d="M32 7 C41 18 41 46 32 57 C23 46 23 18 32 7 Z" fill="#fb923c" stroke="#fff" stroke-width="3"/>
+            <line x1="12" y1="39" x2="52" y2="25" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="25" y="25" width="14" height="14" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
           </svg>
         </div>
 
@@ -180,48 +233,50 @@
           KAJ<span class="text-cyan-400">AK</span>
         </h1>
         <p class="mt-2 max-w-sm text-sm text-cyan-100/90">
-          Twist <span class="font-bold text-white">L</span> &amp; <span class="font-bold text-white">R</span> on your GAN i4 cube to paddle through 3D rapids, dodge boulders, hit flow gates, and grab gold.
+          Twist <span class="font-bold text-white">L</span> &amp; <span class="font-bold text-white">R</span> on your GAN i4 cube to collect coins, hit boost ramps, grab power-ups, and dodge flying objects from the banks!
         </p>
 
         <div class="mt-5 flex flex-wrap items-center justify-center gap-3 w-full max-w-xs">
-          <button id="btnPlay" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-lg tracking-wide">
+          <button id="btnStartRun" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-extrabold text-lg tracking-wide shadow-lg shadow-cyan-500/30">
             START RUN
           </button>
-          <button id="btnStartConnect" class="arcade-btn w-full py-2.5 px-5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-semibold text-sm flex items-center justify-center gap-2">
+
+          <button id="btnStartPair" class="arcade-btn w-full py-2.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-100 font-semibold text-sm flex items-center justify-center gap-2">
             <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
             </svg>
-            Pair GAN i4 Cube
+            <span>Pair GAN i4 Cube</span>
           </button>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-300/80">
+        <!-- Quick Mode Summary Badges -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-300">
           <span id="badgeSteering" class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10">Steering: Arcade</span>
           <span id="badgeCrash" class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10">Hull: 3 HP</span>
         </div>
       </div>
 
-      <!-- GAME OVER OVERLAY -->
-      <div id="overlayGameOver" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/75 backdrop-blur-md text-center">
-        <div class="text-xs font-bold uppercase tracking-widest text-rose-400 mb-1">Run Complete</div>
-        <h2 class="font-display text-4xl font-black text-white">CAPSIZED!</h2>
+      <!-- ==================== GAME OVER OVERLAY ==================== -->
+      <div id="overlayGameOver" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-[#071526]/82 backdrop-blur-md">
+        <span class="text-xs uppercase tracking-widest font-bold text-rose-400">Run Complete</span>
+        <h2 class="font-display text-4xl font-black text-white mt-0.5">CAPSIZED!</h2>
 
         <div class="mt-4 w-full max-w-xs rounded-2xl bg-slate-900/90 border border-white/10 p-4 grid grid-cols-2 gap-3 text-left">
           <div>
-            <div class="text-[11px] text-slate-400 uppercase font-semibold">Final Score</div>
-            <div id="goScore" class="font-display text-2xl font-extrabold text-cyan-300 tabular-nums">0</div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Coins (Score)</div>
+            <div id="goScore" class="font-display text-2xl font-extrabold text-amber-300 tabular-nums">0</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-400 uppercase font-semibold">Best Score</div>
-            <div id="goBest" class="font-display text-2xl font-extrabold text-amber-300 tabular-nums">0</div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Best Coins</div>
+            <div id="goBest" class="font-display text-2xl font-extrabold text-cyan-300 tabular-nums">0</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-400 uppercase font-semibold">Coins</div>
-            <div id="goCoins" class="font-display text-lg font-bold text-white tabular-nums">0</div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Distance</div>
+            <div id="goDistance" class="font-display text-lg font-bold text-white tabular-nums">0m</div>
           </div>
           <div>
-            <div class="text-[11px] text-slate-400 uppercase font-semibold">Max Combo</div>
-            <div id="goCombo" class="font-display text-lg font-bold text-white tabular-nums">x1</div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Dodged Throws</div>
+            <div id="goDodged" class="font-display text-lg font-bold text-white tabular-nums">0</div>
           </div>
         </div>
 
@@ -230,114 +285,103 @@
         </div>
 
         <div class="mt-5 flex flex-col gap-2.5 w-full max-w-xs">
-          <button id="btnRetry" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-lg tracking-wide">
+          <button id="btnRestart" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-extrabold text-lg tracking-wide shadow-lg shadow-cyan-500/30">
             PADDLE AGAIN
           </button>
-          <button id="btnGoSettings" class="arcade-btn w-full py-2.5 px-5 rounded-2xl bg-slate-800 border border-white/15 text-slate-200 font-semibold text-sm">
+          <button id="btnGoSettings" class="arcade-btn w-full py-2.5 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 font-semibold text-sm">
             Settings &amp; Modes
           </button>
         </div>
+
         <p class="mt-3 text-[11px] text-slate-400">Tip: Press Space or twist U on your cube to quick-restart.</p>
       </div>
 
-      <!-- PAUSE OVERLAY -->
-      <div id="overlayPause" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/65 backdrop-blur-sm text-center">
-        <h2 class="font-display text-3xl font-black text-white mb-4">PAUSED</h2>
-        <div class="flex flex-col gap-2.5 w-full max-w-[220px]">
-          <button id="btnResume" class="arcade-btn py-3 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-base">
-            RESUME
-          </button>
-          <button id="btnPauseRestart" class="arcade-btn py-2.5 px-5 rounded-2xl bg-slate-800 border border-white/15 text-slate-200 font-semibold text-sm">
-            Restart Run
-          </button>
+      <!-- ==================== PAUSE OVERLAY ==================== -->
+      <div id="overlayPause" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-[#071526]/75 backdrop-blur-sm">
+        <h2 class="font-display text-3xl font-black text-white">PAUSED</h2>
+        <div class="mt-5 flex flex-col gap-2.5 w-full max-w-[220px]">
+          <button id="btnResume" class="arcade-btn py-3 px-6 rounded-2xl bg-cyan-500 text-slate-950 font-display font-extrabold">RESUME</button>
+          <button id="btnPauseRestart" class="arcade-btn py-2.5 px-6 rounded-2xl bg-slate-800 border border-white/15 text-slate-200 font-semibold text-sm">RESTART</button>
         </div>
       </div>
 
-      <!-- TOAST MESSAGE (replaces alert) -->
-      <div id="toastBox" class="pointer-events-none fixed sm:absolute top-4 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
-        <div id="toastText" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-400/40 text-cyan-100 text-xs sm:text-sm font-semibold shadow-xl whitespace-nowrap">
-          Notification
-        </div>
+      <!-- Toast Message Box -->
+      <div id="toastBox" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-slate-900/95 border border-cyan-400/40 text-xs font-semibold text-cyan-100 shadow-xl whitespace-nowrap">
+        Notification
       </div>
     </div>
   </main>
 
-  <!-- ==================== BOTTOM CONTROL DECK ==================== -->
-  <footer class="safe-bottom shrink-0 z-20 w-full px-3 pt-2.5 bg-[#071526]/95 border-t border-cyan-500/20">
-    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
-      <!-- Left Paddle Touch / Visual Feedback Button -->
-      <button id="btnLeftPaddle" class="arcade-btn flex-1 py-3.5 sm:py-4 px-4 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border border-cyan-400/30 flex items-center justify-center gap-2.5 text-white font-display font-bold text-base sm:text-lg">
-        <span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs sm:text-sm" id="lblLeftFace">L</span>
+  <!-- ==================== BOTTOM TOUCH / FALLBACK CONTROLS ==================== -->
+  <footer class="safe-bottom shrink-0 z-20 w-full px-3 pt-2 bg-[#071526]/95 border-t border-cyan-500/20">
+    <div class="max-w-xl mx-auto flex items-center gap-2.5">
+      <button id="btnPadLeft" class="paddle-pad flex-1 h-12 sm:h-14 rounded-2xl flex items-center justify-center gap-2 font-display font-extrabold text-sm sm:text-base text-white">
+        <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono text-xs" id="lblLeftFace">L</span>
         <span>LEFT</span>
       </button>
 
-      <!-- Center Pause / Quick Action -->
-      <button id="btnCenterAction" aria-label="Pause or Start" class="arcade-btn w-14 h-14 shrink-0 rounded-2xl bg-slate-800 border border-white/15 flex items-center justify-center text-cyan-300">
-        <svg id="iconPause" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-          <rect x="6" y="5" width="4" height="14" rx="1.5"></rect>
-          <rect x="14" y="5" width="4" height="14" rx="1.5"></rect>
+      <button id="btnPause" aria-label="Pause" class="arcade-btn w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 flex items-center justify-center text-cyan-200">
+        <svg id="iconPause" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1"></rect>
         </svg>
-        <svg id="iconPlay" class="hidden w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M7 5.5v13l11-6.5-11-6.5z"></path>
+        <svg id="iconPlay" class="hidden w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="7,5 19,12 7,19"></polygon>
         </svg>
       </button>
 
-      <!-- Right Paddle Touch / Visual Feedback Button -->
-      <button id="btnRightPaddle" class="arcade-btn flex-1 py-3.5 sm:py-4 px-4 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border border-cyan-400/30 flex items-center justify-center gap-2.5 text-white font-display font-bold text-base sm:text-lg">
+      <button id="btnPadRight" class="paddle-pad flex-1 h-12 sm:h-14 rounded-2xl flex items-center justify-center gap-2 font-display font-extrabold text-sm sm:text-base text-white">
         <span>RIGHT</span>
-        <span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs sm:text-sm" id="lblRightFace">R</span>
+        <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-mono text-xs" id="lblRightFace">R</span>
       </button>
     </div>
   </footer>
 
   <!-- ==================== SETTINGS MODAL ==================== -->
-  <div id="modalSettings" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-3xl bg-[#0b1d33] border border-cyan-400/25 shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
-        <div>
-          <h3 class="font-display text-xl font-extrabold text-white">Settings</h3>
-          <p class="text-xs text-slate-400">Customize controls &amp; gameplay rules</p>
-        </div>
-        <button id="btnCloseSettings" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+  <div id="modalSettings" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-xl font-extrabold text-white">Settings</h3>
+        <button id="closeSettings" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
       </div>
 
-      <div class="p-5 space-y-5 max-h-[75dvh] overflow-y-auto">
+      <div class="space-y-4">
         <!-- Steering Mode -->
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Steering Physics</label>
+          <label class="block text-xs uppercase tracking-wider font-bold text-cyan-300 mb-1.5">Steering Feel</label>
           <div class="grid grid-cols-2 gap-2">
-            <button data-setting="steering" data-value="arcade" class="setting-opt p-3 rounded-2xl border text-left transition">
+            <button data-setting="steering" data-val="arcade" class="setting-opt p-3 rounded-2xl border text-left transition">
               <div class="font-bold text-sm text-white">Arcade</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Snappy lateral steering &amp; auto-center.</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Snappy lateral strokes, auto-straightens.</div>
             </button>
-            <button data-setting="steering" data-value="realistic" class="setting-opt p-3 rounded-2xl border text-left transition">
+            <button data-setting="steering" data-val="realistic" class="setting-opt p-3 rounded-2xl border text-left transition">
               <div class="font-bold text-sm text-white">Realistic</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">True kayak yaw torque. Counter-steer!</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">True paddle torque; counter-steer to align.</div>
             </button>
           </div>
         </div>
 
-        <!-- Crash Model -->
+        <!-- Crash Mode -->
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Crash Model</label>
+          <label class="block text-xs uppercase tracking-wider font-bold text-cyan-300 mb-1.5">Crash Mode</label>
           <div class="grid grid-cols-2 gap-2">
-            <button data-setting="crashMode" data-value="hp3" class="setting-opt p-3 rounded-2xl border text-left transition">
+            <button data-setting="crashMode" data-val="hp3" class="setting-opt p-3 rounded-2xl border text-left transition">
               <div class="font-bold text-sm text-white">3 Hull HP</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Forgiving for BLE drops. 3 hits.</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Forgiving for fast Bluetooth sessions.</div>
             </button>
-            <button data-setting="crashMode" data-value="hardcore" class="setting-opt p-3 rounded-2xl border text-left transition">
-              <div class="font-bold text-sm text-white">Hardcore (+50%)</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">One rock = capsized. Bonus score!</div>
+            <button data-setting="crashMode" data-val="hardcore" class="setting-opt p-3 rounded-2xl border text-left transition">
+              <div class="font-bold text-sm text-white">Hardcore (1 HP)</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">One hit ends run. 2x Coin Bonus!</div>
             </button>
           </div>
         </div>
 
         <!-- Toggles -->
-        <div class="space-y-3 pt-1">
+        <div class="space-y-2.5 pt-1">
           <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-white/10">
             <div>
               <div class="text-sm font-semibold text-white">Invert Left / Right</div>
-              <div class="text-[11px] text-slate-400">Swap paddle direction if preferred</div>
+              <div class="text-[11px] text-slate-400">Swap steering direction of L &amp; R twists</div>
             </div>
             <button id="toggleInvert" class="w-12 h-7 rounded-full p-1 transition-colors bg-slate-700 flex items-center">
               <span class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
@@ -347,9 +391,19 @@
           <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-white/10">
             <div>
               <div class="text-sm font-semibold text-white">Sound Effects</div>
-              <div class="text-[11px] text-slate-400">Procedural splashes &amp; chimes</div>
+              <div class="text-[11px] text-slate-400">Dynamic splashes, coins &amp; alerts</div>
             </div>
             <button id="toggleSound" class="w-12 h-7 rounded-full p-1 transition-colors bg-cyan-500 flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-white/10">
+            <div>
+              <div class="text-sm font-semibold text-white">Show FPS Counter</div>
+              <div class="text-[11px] text-slate-400">Display real-time frame rate</div>
+            </div>
+            <button id="toggleFps" class="w-12 h-7 rounded-full p-1 transition-colors bg-cyan-500 flex items-center">
               <span class="w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
             </button>
           </div>
@@ -357,281 +411,252 @@
 
         <!-- Version & Update Info -->
         <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-          <span>Kajak <strong id="settingsVersion" class="text-cyan-300">v1.1.1</strong></span>
+          <span>Kajak <strong id="settingsVersion" class="text-cyan-300">v1.2.1</strong></span>
           <button id="btnResetHighScore" class="text-rose-400 hover:text-rose-300 font-semibold">Reset Best Score</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== GAN CUBE BLUETOOTH MODAL ==================== -->
-  <div id="modalCube" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-3xl bg-[#0b1d33] border border-cyan-400/25 shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
-        <div>
-          <h3 class="font-display text-xl font-extrabold text-white">GAN i4 Smart Cube</h3>
-          <p class="text-xs text-slate-400">Web Bluetooth (Chrome PC / Bluefy iOS)</p>
+  <!-- ==================== GAN i4 BLUETOOTH MODAL ==================== -->
+  <div id="modalCube" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+          <h3 class="font-display text-xl font-extrabold text-white">GAN i4 Cube</h3>
         </div>
-        <button id="btnCloseCube" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+        <button id="closeCube" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
       </div>
 
-      <div class="p-5 space-y-4">
-        <!-- Connection Status Card -->
-        <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
-          <div>
-            <div class="text-xs text-slate-400 uppercase font-semibold">Status</div>
-            <div id="cubeStatusText" class="font-bold text-white text-sm mt-0.5">Not Connected</div>
-            <div id="cubeBatteryText" class="text-[11px] text-cyan-300 mt-0.5 hidden">Battery: --%</div>
-          </div>
-          <button id="btnConnectCube" class="arcade-btn px-4 py-2.5 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-bold text-sm">
-            Connect
-          </button>
-        </div>
-
-        <!-- Face Mapping & Calibration -->
-        <div class="p-4 rounded-2xl bg-slate-900/60 border border-white/10 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-sm font-bold text-white">Paddle Face Mapping</div>
-              <div class="text-[11px] text-slate-400">Match how you hold your cube</div>
-            </div>
-            <span id="calStatusBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300">
-              L / R
-            </span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnCalibrate" class="arcade-btn py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
-              Auto-Detect L/R
-            </button>
-            <button id="btnPresetLR" class="arcade-btn py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200">
-              Reset to L / R
-            </button>
-          </div>
-          <div id="calPrompt" class="hidden p-2.5 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-200 text-xs font-semibold text-center">
-            Twist your LEFT hand face now...
-          </div>
-        </div>
-
-        <!-- Saved MAC Address (for Bluefy / Chrome fallback) -->
-        <div class="p-3.5 rounded-2xl bg-slate-900/50 border border-white/10 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="inputMac" class="text-xs font-semibold text-slate-300">Cube MAC Address (Optional / iOS Bluefy)</label>
-          </div>
-          <div class="flex gap-2">
-            <input id="inputMac" type="text" placeholder="XX:XX:XX:XX:XX:XX" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-            <button id="btnSaveMac" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-white/10">Save</button>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            Some GAN cubes require their MAC address for AES decryption when the browser cannot read it automatically. Find it in CubeStation or a BLE scanner.
-          </p>
-        </div>
-
-        <!-- Live Move Monitor -->
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/70 border border-white/5 text-xs">
-          <span class="text-slate-400">Last Cube Move:</span>
-          <span id="cubeLastMove" class="font-mono font-bold text-cyan-300">--</span>
-        </div>
-
-        <!-- Diagnostic / Wake-up Hint -->
-        <div id="cubeDebugMsg" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] text-slate-400 leading-relaxed">
-          Tip: Twist one layer on your GAN i4 to wake it up, and make sure CubeStation is closed.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MAC ADDRESS PROMPT MODAL (No native prompt()) ==================== -->
-  <div id="modalMacPrompt" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-    <div class="w-full max-w-sm rounded-3xl bg-[#0b1d33] border border-amber-400/40 p-5 shadow-2xl space-y-4">
-      <h3 class="font-display text-lg font-extrabold text-white">Enter Cube MAC Address</h3>
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Your browser couldn't auto-detect the GAN cube's MAC address (required for encryption). Enter it once in <span class="font-mono text-amber-300">AA:BB:CC:DD:EE:FF</span> format:
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Works on <strong>Chrome (PC/Android)</strong> and <strong>Bluefy (iPhone/iPad)</strong>. Twist any face on your GAN i4 to wake it up before connecting.
       </p>
-      <input id="macPromptInput" type="text" placeholder="AA:BB:CC:DD:EE:FF" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-cyan-400/40 text-sm font-mono text-white uppercase focus:outline-none" />
-      <div class="flex gap-2">
-        <button id="btnMacCancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancel</button>
-        <button id="btnMacConfirm" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">Confirm</button>
+
+      <!-- Connection Status Card -->
+      <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-white/10 mb-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Status</div>
+            <div id="cubeStatusText" class="text-sm font-bold text-white">Disconnected</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Battery / Last Move</div>
+            <div class="text-sm font-mono font-bold text-cyan-300">
+              <span id="cubeBattery">--%</span> · <span id="cubeLastMove">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col gap-2.5">
+        <button id="btnBleConnect" class="arcade-btn w-full py-3 px-4 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-extrabold text-sm">
+          CONNECT GAN CUBE
+        </button>
+
+        <button id="btnBleDisconnect" class="hidden arcade-btn w-full py-2.5 px-4 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-semibold text-sm">
+          Disconnect Cube
+        </button>
+
+        <!-- Quick Face Calibration -->
+        <div class="p-3 rounded-2xl bg-slate-900/60 border border-white/10 mt-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-white">Paddle Face Mapping</span>
+            <span class="text-xs font-mono text-cyan-300">Left: <strong id="mapLeftVal">L</strong> | Right: <strong id="mapRightVal">R</strong></span>
+          </div>
+          <p id="calibHint" class="text-[11px] text-slate-400 mb-2">
+            Holding the cube rotated? Tap below and twist your left, then right layer to auto-bind.
+          </p>
+          <div class="flex gap-2">
+            <button id="btnCalibrate" class="arcade-btn flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
+              Auto-Detect L / R
+            </button>
+            <button id="btnResetMap" class="arcade-btn py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-300">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Diagnostic status line for BLE driver -->
+        <div id="bleDiag" class="text-[11px] font-mono text-slate-400 bg-slate-950/60 rounded-xl px-3 py-2 border border-white/5 break-words">
+          Loading GAN Bluetooth driver...
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== APPLICATION SCRIPT ==================== -->
-  <script>
+  <!-- ==================== MAC ADDRESS PROMPT MODAL ==================== -->
+  <div id="modalMac" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+      <h3 class="font-display text-lg font-extrabold text-white">Enter Cube MAC Address</h3>
+      <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+        Bluefy / Chrome could not auto-read the GAN encryption salt. Enter your cube's Bluetooth MAC address once (saved locally). You can find it in CubeStation or <code>chrome://bluetooth-internals</code>.
+      </p>
+      <input id="inputMac" type="text" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off"
+             class="mt-3 w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-cyan-400/40 text-white font-mono text-sm uppercase focus:outline-none focus:border-cyan-300" />
+      <div class="mt-4 flex gap-2">
+        <button id="btnMacCancel" class="arcade-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-semibold">Cancel</button>
+        <button id="btnMacSubmit" class="arcade-btn flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-bold">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME & BLUETOOTH LOGIC ==================== -->
+  <script type="module">
     (() => {
       'use strict';
 
       /* =========================================================================
        * 1. VERSIONING, AUTO-UPDATE & PWA ICON/MANIFEST GENERATOR
        * ========================================================================= */
-      const APP_VERSION = '1.1.1';
+      const APP_VERSION = '1.2.1';
       const STORAGE_KEYS = {
         version: 'rapid_cube_version',
-        highScore: 'rapid_cube_highscore_v1',
+        highScore: 'rapid_cube_highscore_v2_coins',
         settings: 'rapid_cube_settings_v1',
         mac: 'rapid_cube_gan_mac'
       };
 
-      /**
-       * Renders a sharp 512x512 app icon on an offscreen canvas and injects
-       * apple-touch-icon, favicon, and a standalone Chrome PWA manifest.
-       */
-      function injectPwaAssets() {
-        try {
-          const c = document.createElement('canvas');
-          c.width = 512;
-          c.height = 512;
-          const ic = c.getContext('2d');
-
-          // Ocean-to-cyan gradient backdrop
-          const grad = ic.createLinearGradient(0, 0, 512, 512);
-          grad.addColorStop(0, '#0284c7');
-          grad.addColorStop(0.55, '#0369a1');
-          grad.addColorStop(1, '#071526');
-          ic.fillStyle = grad;
-          ic.fillRect(0, 0, 512, 512);
-
-          // River ripples
-          ic.strokeStyle = 'rgba(186, 230, 253, 0.25)';
-          ic.lineWidth = 14;
-          ic.lineCap = 'round';
-          for (let i = 0; i < 4; i++) {
-            ic.beginPath();
-            ic.moveTo(90 + i * 110, 60 + (i % 2) * 50);
-            ic.lineTo(90 + i * 110, 440 - (i % 2) * 40);
-            ic.stroke();
-          }
-
-          // Paddle shaft & blades
-          ic.save();
-          ic.translate(256, 256);
-          ic.rotate(-0.35);
-          ic.strokeStyle = '#fef08a';
-          ic.lineWidth = 22;
-          ic.beginPath();
-          ic.moveTo(-185, 0);
-          ic.lineTo(185, 0);
-          ic.stroke();
-
-          ic.fillStyle = '#38bdf8';
-          ic.beginPath();
-          ic.ellipse(-185, 0, 48, 24, 0, 0, Math.PI * 2);
-          ic.fill();
-          ic.beginPath();
-          ic.ellipse(185, 0, 48, 24, 0, 0, Math.PI * 2);
-          ic.fill();
-          ic.restore();
-
-          // Orange Kayak silhouette
-          ic.fillStyle = '#fb923c';
-          ic.strokeStyle = '#ffffff';
-          ic.lineWidth = 14;
-          ic.beginPath();
-          ic.moveTo(256, 62);
-          ic.quadraticCurveTo(335, 190, 320, 310);
-          ic.quadraticCurveTo(295, 410, 256, 450);
-          ic.quadraticCurveTo(217, 410, 192, 310);
-          ic.quadraticCurveTo(177, 190, 256, 62);
-          ic.closePath();
-          ic.fill();
-          ic.stroke();
-
-          // Mini 3x3 speedcube cockpit emblem
-          ic.fillStyle = '#0f172a';
-          ic.fillRect(208, 208, 96, 96);
-          ic.strokeStyle = '#38bdf8';
-          ic.lineWidth = 8;
-          ic.strokeRect(208, 208, 96, 96);
-          const tileColors = ['#38bdf8', '#fbbf24', '#34d399', '#fb7185', '#ffffff', '#38bdf8', '#fbbf24', '#fb7185', '#34d399'];
-          for (let r = 0; r < 3; r++) {
-            for (let col = 0; col < 3; col++) {
-              ic.fillStyle = tileColors[r * 3 + col];
-              ic.fillRect(218 + col * 27, 218 + r * 27, 21, 21);
-            }
-          }
-
-          const iconDataUrl = c.toDataURL('image/png');
-
-          const addLink = (rel, href, type) => {
-            const link = document.createElement('link');
-            link.rel = rel;
-            link.href = href;
-            if (type) link.type = type;
-            document.head.appendChild(link);
-          };
-          addLink('icon', iconDataUrl, 'image/png');
-          addLink('apple-touch-icon', iconDataUrl);
-
-          const manifest = {
-            name: 'Kajak',
-            short_name: 'Kajak',
-            description: '3D arcade river kayaking controlled by a GAN i4 speedcube.',
-            start_url: window.location.href.split('?')[0],
-            display: 'standalone',
-            orientation: 'portrait-primary',
-            background_color: '#071526',
-            theme_color: '#071526',
-            icons: [
-              { src: iconDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-            ]
-          };
-          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-          addLink('manifest', URL.createObjectURL(blob));
-        } catch (err) {
-          console.warn('PWA asset injection skipped:', err);
-        }
-      }
-
-      /**
-       * Checks stored app version on startup and updates version labels.
-       */
-      function initVersioning() {
-        document.getElementById('versionTag').textContent = `v${APP_VERSION}`;
-        document.getElementById('settingsVersion').textContent = `v${APP_VERSION}`;
-        document.title = `Kajak v${APP_VERSION}`;
-
-        const prev = localStorage.getItem(STORAGE_KEYS.version);
-        localStorage.setItem(STORAGE_KEYS.version, APP_VERSION);
-        if (prev && prev !== APP_VERSION) {
-          showToast(`Updated to Kajak v${APP_VERSION}!`);
-        }
-      }
-
-      /**
-       * Forces a cache-busted reload to fetch the latest version of the HTML file.
-       */
-      function forceAppUpdate() {
-        showToast('Checking for latest version...');
-        setTimeout(() => {
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('v', Date.now().toString());
-            window.location.replace(url.toString());
-          } catch (_) {
-            window.location.reload();
-          }
-        }, 250);
-      }
-
-      /* =========================================================================
-       * 2. TOAST NOTIFICATION SYSTEM (No alert/confirm)
-       * ========================================================================= */
-      let toastTimer = null;
-      function showToast(msg, duration = 2600) {
-        const box = document.getElementById('toastBox');
-        const txt = document.getElementById('toastText');
-        txt.textContent = msg;
-        box.classList.remove('opacity-0');
-        box.classList.add('opacity-100');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          box.classList.remove('opacity-100');
-          box.classList.add('opacity-0');
+      function showToast(msg, duration = 2200) {
+        const el = document.getElementById('toastBox');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
         }, duration);
       }
 
+      function setupVersioningAndPWA() {
+        document.getElementById('versionTag').textContent = `v${APP_VERSION}`;
+        document.getElementById('settingsVersion').textContent = `v${APP_VERSION}`;
+
+        const prevVer = localStorage.getItem(STORAGE_KEYS.version);
+        if (prevVer && prevVer !== APP_VERSION) {
+          showToast(`Updated to v${APP_VERSION}!`, 3000);
+        }
+        localStorage.setItem(STORAGE_KEYS.version, APP_VERSION);
+
+        if ('caches' in window) {
+          caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+        }
+
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fb923c"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+          <path d="M90 360 Q170 320 256 360 T422 360" fill="none" stroke="#38bdf8" stroke-width="18" stroke-linecap="round" opacity="0.5"/>
+          <path d="M110 410 Q190 375 256 410 T402 410" fill="none" stroke="#bae6fd" stroke-width="12" stroke-linecap="round" opacity="0.35"/>
+          <line x1="92" y1="304" x2="420" y2="208" stroke="#fef08a" stroke-width="24" stroke-linecap="round"/>
+          <ellipse cx="92" cy="304" rx="34" ry="18" transform="rotate(-16 92 304)" fill="#fde047"/>
+          <ellipse cx="420" cy="208" rx="34" ry="18" transform="rotate(-16 420 208)" fill="#fde047"/>
+          <path d="M256 76 C332 162 332 350 256 436 C180 350 180 162 256 76 Z" fill="url(#hull)" stroke="#ffffff" stroke-width="16"/>
+          <rect x="206" y="206" width="100" height="100" rx="18" fill="#0f172a" stroke="#38bdf8" stroke-width="10"/>
+          <line x1="239" y1="210" x2="239" y2="302" stroke="#38bdf8" stroke-width="5" opacity="0.7"/>
+          <line x1="273" y1="210" x2="273" y2="302" stroke="#38bdf8" stroke-width="5" opacity="0.7"/>
+          <line x1="210" y1="239" x2="302" y2="239" stroke="#38bdf8" stroke-width="5" opacity="0.7"/>
+          <line x1="210" y1="273" x2="302" y2="273" stroke="#38bdf8" stroke-width="5" opacity="0.7"/>
+        </svg>`;
+
+        const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const setLink = (rel, href, sizes) => {
+          const link = document.createElement('link');
+          link.rel = rel;
+          link.href = href;
+          if (sizes) link.sizes = sizes;
+          document.head.appendChild(link);
+        };
+        setLink('icon', svgDataUrl);
+
+        try {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const cx = c.getContext('2d');
+            cx.drawImage(img, 0, 0, 512, 512);
+            const pngUrl = c.toDataURL('image/png');
+            setLink('apple-touch-icon', pngUrl, '512x512');
+
+            const manifest = {
+              name: 'Kajak - GAN i4 3D Arcade',
+              short_name: 'Kajak',
+              description: '3D kayak rapids arcade controlled with your GAN i4 speedcube.',
+              start_url: location.href.split('?')[0],
+              display: 'standalone',
+              orientation: 'any',
+              background_color: '#071526',
+              theme_color: '#071526',
+              icons: [
+                { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+                { src: svgDataUrl, sizes: 'any', type: 'image/svg+xml' }
+              ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            setLink('manifest', URL.createObjectURL(blob));
+          };
+          img.src = svgDataUrl;
+        } catch (err) {
+          console.warn('PWA icon generation fallback:', err);
+        }
+
+        document.getElementById('btnUpdate').addEventListener('click', () => {
+          showToast('Checking for latest version...');
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', Date.now().toString());
+          setTimeout(() => window.location.replace(url.toString()), 250);
+        });
+      }
+
       /* =========================================================================
-       * 3. PROCEDURAL WEB AUDIO SOUND ENGINE (Zero external audio files)
+       * 2. PRELOAD GAN WEB BLUETOOTH DRIVER
+       * ========================================================================= */
+      let ganModule = null;
+      let ganLoadError = null;
+
+      function setDiag(text, isError = false) {
+        const el = document.getElementById('bleDiag');
+        if (!el) return;
+        el.textContent = text;
+        el.className = isError
+          ? 'text-[11px] font-mono text-rose-300 bg-rose-950/50 rounded-xl px-3 py-2 border border-rose-500/30 break-words'
+          : 'text-[11px] font-mono text-cyan-200/80 bg-slate-950/60 rounded-xl px-3 py-2 border border-white/5 break-words';
+      }
+
+      async function preloadGanDriver() {
+        const cdns = [
+          'https://esm.sh/gan-web-bluetooth@3.0.2',
+          'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
+        ];
+        for (const url of cdns) {
+          try {
+            const mod = await import(url);
+            if (mod && typeof mod.connectGanCube === 'function') {
+              ganModule = mod;
+              setDiag('BLE driver ready (gan-web-bluetooth v3.0.2). Wake cube & tap Connect.');
+              return;
+            }
+          } catch (e) {
+            ganLoadError = e;
+          }
+        }
+        setDiag('Could not load BLE driver from CDN. Check internet connection.', true);
+      }
+
+      /* =========================================================================
+       * 3. WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO FILES)
        * ========================================================================= */
       let audioCtx = null;
       function ensureAudio() {
@@ -646,29 +671,25 @@
         return audioCtx;
       }
 
-      function playSplashSound(power = false) {
+      function playSplashSound(isBoost = false) {
         const ac = ensureAudio();
         if (!ac) return;
         try {
-          const dur = power ? 0.16 : 0.11;
-          const bufferSize = Math.floor(ac.sampleRate * dur);
+          const duration = isBoost ? 0.16 : 0.1;
+          const bufferSize = Math.floor(ac.sampleRate * duration);
           const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
           const data = buffer.getChannelData(0);
           for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
           }
           const src = ac.createBufferSource();
           src.buffer = buffer;
-
           const filter = ac.createBiquadFilter();
           filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(power ? 1150 : 850, ac.currentTime);
-          filter.Q.value = 1.4;
-
+          filter.frequency.value = isBoost ? 1400 : 900;
+          filter.Q.value = 1.2;
           const gain = ac.createGain();
-          gain.gain.setValueAtTime(power ? 0.22 : 0.14, ac.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-
+          gain.gain.value = isBoost ? 0.22 : 0.13;
           src.connect(filter);
           filter.connect(gain);
           gain.connect(ac.destination);
@@ -682,14 +703,12 @@
         try {
           const osc = ac.createOscillator();
           const gain = ac.createGain();
-          const baseFreq = 620 + Math.min(combo, 8) * 65;
-          osc.type = 'sine';
+          osc.type = 'triangle';
+          const baseFreq = 580 + Math.min(combo, 8) * 55;
           osc.frequency.setValueAtTime(baseFreq, ac.currentTime);
           osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, ac.currentTime + 0.09);
-
-          gain.gain.setValueAtTime(0.14, ac.currentTime);
+          gain.gain.setValueAtTime(0.15, ac.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.14);
-
           osc.connect(gain);
           gain.connect(ac.destination);
           osc.start();
@@ -704,15 +723,15 @@
           [523.25, 659.25, 783.99].forEach((freq, idx) => {
             const osc = ac.createOscillator();
             const gain = ac.createGain();
-            osc.type = 'triangle';
-            const t = ac.currentTime + idx * 0.045;
+            osc.type = 'sine';
+            const t = ac.currentTime + idx * 0.055;
             osc.frequency.setValueAtTime(freq, t);
             gain.gain.setValueAtTime(0.12, t);
-            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
             osc.connect(gain);
             gain.connect(ac.destination);
             osc.start(t);
-            osc.stop(t + 0.17);
+            osc.stop(t + 0.19);
           });
         } catch (_) {}
       }
@@ -724,9 +743,9 @@
           const osc = ac.createOscillator();
           const gain = ac.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(420, ac.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(880, ac.currentTime + 0.1);
-          gain.gain.setValueAtTime(0.09, ac.currentTime);
+          osc.frequency.setValueAtTime(880, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1240, ac.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.1, ac.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.12);
           osc.connect(gain);
           gain.connect(ac.destination);
@@ -753,6 +772,83 @@
         } catch (_) {}
       }
 
+      function playWarningSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          [0, 0.14].forEach((delay) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'square';
+            const t = ac.currentTime + delay;
+            osc.frequency.setValueAtTime(740, t);
+            osc.frequency.setValueAtTime(520, t + 0.06);
+            gain.gain.setValueAtTime(0.07, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.12);
+          });
+        } catch (_) {}
+      }
+
+      function playPowerupSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            const t = ac.currentTime + idx * 0.05;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.13, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.17);
+          });
+        } catch (_) {}
+      }
+
+      function playJumpSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(680, ac.currentTime + 0.22);
+          gain.gain.setValueAtTime(0.16, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + 0.26);
+        } catch (_) {}
+      }
+
+      function playShieldBreakSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(240, ac.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.18, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.26);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + 0.27);
+        } catch (_) {}
+      }
+
       /* =========================================================================
        * 4. PERSISTENT SETTINGS & HIGH SCORE
        * ========================================================================= */
@@ -761,305 +857,283 @@
         crashMode: 'hp3',     // 'hp3' | 'hardcore'
         invertLR: false,
         sound: true,
+        showFps: true,
         leftFace: 'L',
         rightFace: 'R'
       };
 
       let highScore = 0;
 
-      function loadPersistence() {
+      function loadSettings() {
         try {
           const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
           Object.assign(settings, saved);
+          highScore = parseInt(localStorage.getItem(STORAGE_KEYS.highScore) || '0', 10) || 0;
         } catch (_) {}
-        highScore = parseInt(localStorage.getItem(STORAGE_KEYS.highScore) || '0', 10) || 0;
-        const savedMac = localStorage.getItem(STORAGE_KEYS.mac) || '';
-        document.getElementById('inputMac').value = savedMac;
-      }
-
-      function saveSettings() {
-        localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
         syncSettingsUI();
       }
 
-      function saveHighScore(val) {
-        highScore = Math.max(highScore, Math.floor(val));
-        localStorage.setItem(STORAGE_KEYS.highScore, String(highScore));
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+        } catch (_) {}
+        syncSettingsUI();
+      }
+
+      function saveHighScore(score) {
+        highScore = score;
+        try {
+          localStorage.setItem(STORAGE_KEYS.highScore, String(highScore));
+        } catch (_) {}
         document.getElementById('hudBest').textContent = highScore;
       }
 
       function syncSettingsUI() {
         document.querySelectorAll('.setting-opt').forEach((btn) => {
-          const active = settings[btn.dataset.setting] === btn.dataset.value;
-          btn.className = active
-            ? 'setting-opt p-3 rounded-2xl border border-cyan-400 bg-cyan-500/15 text-left transition'
-            : 'setting-opt p-3 rounded-2xl border border-white/10 bg-slate-900/60 hover:bg-slate-800/80 text-left transition';
+          const key = btn.dataset.setting;
+          const val = btn.dataset.val;
+          const active = settings[key] === val;
+          btn.className = `setting-opt p-3 rounded-2xl border text-left transition ${
+            active
+              ? 'bg-cyan-500/20 border-cyan-400 shadow-inner'
+              : 'bg-slate-900/70 border-white/10 hover:border-white/25'
+          }`;
         });
 
         const setToggle = (id, on) => {
-          const el = document.getElementById(id);
-          const knob = el.querySelector('span');
-          el.classList.toggle('bg-cyan-500', on);
-          el.classList.toggle('bg-slate-700', !on);
+          const btn = document.getElementById(id);
+          const knob = btn.querySelector('span');
+          btn.classList.toggle('bg-cyan-500', on);
+          btn.classList.toggle('bg-slate-700', !on);
           knob.classList.toggle('translate-x-5', on);
         };
         setToggle('toggleInvert', settings.invertLR);
         setToggle('toggleSound', settings.sound);
+        setToggle('toggleFps', settings.showFps);
+
+        document.getElementById('fpsCounter').classList.toggle('hidden', !settings.showFps);
 
         document.getElementById('badgeSteering').textContent =
           `Steering: ${settings.steering === 'arcade' ? 'Arcade' : 'Realistic'}`;
         document.getElementById('badgeCrash').textContent =
-          `Hull: ${settings.crashMode === 'hp3' ? '3 HP' : 'Hardcore (+50%)'}`;
+          `Hull: ${settings.crashMode === 'hp3' ? '3 HP' : 'Hardcore (2x Coins)'}`;
 
-        const lFace = settings.invertLR ? settings.rightFace : settings.leftFace;
-        const rFace = settings.invertLR ? settings.leftFace : settings.rightFace;
-        document.getElementById('lblLeftFace').textContent = lFace;
-        document.getElementById('lblRightFace').textContent = rFace;
-        document.getElementById('calStatusBadge').textContent = `${settings.leftFace} / ${settings.rightFace}`;
-
-        renderHearts();
+        document.getElementById('mapLeftVal').textContent = settings.leftFace;
+        document.getElementById('mapRightVal').textContent = settings.rightFace;
+        document.getElementById('lblLeftFace').textContent = settings.leftFace;
+        document.getElementById('lblRightFace').textContent = settings.rightFace;
+        document.getElementById('hudBest').textContent = highScore;
       }
 
       /* =========================================================================
-       * 5. GAN i4 SMART CUBE WEB BLUETOOTH INTEGRATION
+       * 5. GAN i4 WEB BLUETOOTH CONTROLLER
        * ========================================================================= */
-      let ganConn = null;
-      let ganLibModule = null;
-      let calibrationStep = 0; // 0 = off, 1 = wait left face, 2 = wait right face
+      const ble = {
+        conn: null,
+        connected: false,
+        battery: null,
+        calibratingStep: 0 // 0=off, 1=waiting left, 2=waiting right
+      };
 
-      /**
-       * Preloads gan-web-bluetooth@3.0.2 on startup so Connect runs directly
-       * inside the browser's user-gesture window (critical for Chrome & Bluefy).
-       */
-      async function preloadGanLib() {
-        if (ganLibModule) return ganLibModule;
-        const urls = [
-          'https://esm.sh/gan-web-bluetooth@3.0.2',
-          'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
-        ];
-        for (const url of urls) {
-          try {
-            const mod = await import(url);
-            if (mod && typeof mod.connectGanCube === 'function') {
-              ganLibModule = mod;
-              setCubeDebug('BLE driver ready (gan-web-bluetooth v3.0.2). Twist cube to wake before connecting.');
-              return ganLibModule;
-            }
-          } catch (err) {
-            console.warn('BLE module load attempt failed:', url, err);
-          }
-        }
-        setCubeDebug('Warning: Could not load GAN BLE driver. Check internet connection.', true);
-        return null;
-      }
-
-      function setCubeDebug(msg, isError = false) {
-        const el = document.getElementById('cubeDebugMsg');
-        if (!el) return;
-        el.textContent = msg;
-        el.className = isError
-          ? 'px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-[11px] text-rose-200 leading-relaxed'
-          : 'px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] text-slate-400 leading-relaxed';
-      }
-
-      /**
-       * Custom non-blocking modal prompt for cube MAC address (never uses window.prompt).
-       */
-      function requestMacFromModal() {
+      function promptMacAddressModal() {
         return new Promise((resolve) => {
-          const modal = document.getElementById('modalMacPrompt');
-          const input = document.getElementById('macPromptInput');
-          const btnConfirm = document.getElementById('btnMacConfirm');
-          const btnCancel = document.getElementById('btnMacCancel');
-
-          input.value = localStorage.getItem(STORAGE_KEYS.mac) || '';
+          const modal = document.getElementById('modalMac');
+          const input = document.getElementById('inputMac');
+          const savedMac = localStorage.getItem(STORAGE_KEYS.mac) || '';
+          input.value = savedMac;
           modal.classList.remove('hidden');
           input.focus();
 
           const cleanup = () => {
             modal.classList.add('hidden');
-            btnConfirm.onclick = null;
-            btnCancel.onclick = null;
+            document.getElementById('btnMacSubmit').onclick = null;
+            document.getElementById('btnMacCancel').onclick = null;
           };
 
-          btnConfirm.onclick = () => {
+          document.getElementById('btnMacSubmit').onclick = () => {
             const val = input.value.trim().toUpperCase();
             if (val) localStorage.setItem(STORAGE_KEYS.mac, val);
-            document.getElementById('inputMac').value = val;
             cleanup();
             resolve(val || null);
           };
-
-          btnCancel.onclick = () => {
+          document.getElementById('btnMacCancel').onclick = () => {
             cleanup();
             resolve(null);
           };
         });
       }
 
-      function updateBleUi(connected, deviceName = '', battery = null) {
+      function updateBleUI() {
         const dot = document.getElementById('bleDot');
         const label = document.getElementById('bleLabel');
         const statusText = document.getElementById('cubeStatusText');
-        const batText = document.getElementById('cubeBatteryText');
-        const btnConnect = document.getElementById('btnConnectCube');
+        const btnConnect = document.getElementById('btnBleConnect');
+        const btnDisconnect = document.getElementById('btnBleDisconnect');
+        const batEl = document.getElementById('cubeBattery');
 
-        if (connected) {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 dot-pulse';
-          label.textContent = battery !== null ? `${battery}%` : 'Paired';
-          statusText.textContent = deviceName || 'GAN Smart Cube Connected';
-          if (battery !== null) {
-            batText.textContent = `Battery: ${battery}%`;
-            batText.classList.remove('hidden');
-          }
-          btnConnect.textContent = 'Disconnect';
-          btnConnect.className = 'arcade-btn px-4 py-2.5 rounded-xl bg-rose-500/90 text-white font-bold text-sm';
+        if (ble.connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0';
+          label.textContent = ble.battery != null ? `${ble.battery}%` : 'Connected';
+          statusText.textContent = 'Connected (GAN Smart Cube)';
+          statusText.className = 'text-sm font-bold text-emerald-400';
+          btnConnect.classList.add('hidden');
+          btnDisconnect.classList.remove('hidden');
+          batEl.textContent = ble.battery != null ? `${ble.battery}%` : 'OK';
         } else {
-          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
           label.textContent = 'GAN Cube';
-          statusText.textContent = 'Not Connected';
-          batText.classList.add('hidden');
-          document.getElementById('bleMovePill').classList.add('hidden');
-          btnConnect.textContent = 'Connect';
-          btnConnect.className = 'arcade-btn px-4 py-2.5 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-bold text-sm';
+          statusText.textContent = 'Disconnected';
+          statusText.className = 'text-sm font-bold text-slate-200';
+          btnConnect.classList.remove('hidden');
+          btnDisconnect.classList.add('hidden');
+          batEl.textContent = '--%';
         }
       }
 
       async function connectGanCubeFlow() {
-        if (ganConn) {
-          try { await ganConn.disconnect(); } catch (_) {}
-          ganConn = null;
-          updateBleUi(false);
-          setCubeDebug('Disconnected. Twist cube to wake before reconnecting.');
-          showToast('GAN Cube disconnected');
-          return;
-        }
-
         if (!navigator.bluetooth) {
-          setCubeDebug('Web Bluetooth API not found. Open this page in Chrome (PC) or Bluefy (iOS).', true);
-          showToast('Web Bluetooth not available. Use Chrome (PC) or Bluefy (iOS).');
+          setDiag('Web Bluetooth not available here. Use Chrome (PC/Android) or Bluefy (iOS).', true);
+          showToast('Web Bluetooth not supported here.');
           return;
         }
 
-        const btnConnect = document.getElementById('btnConnectCube');
-        btnConnect.textContent = 'Pairing...';
-        btnConnect.disabled = true;
+        const btn = document.getElementById('btnBleConnect');
+        btn.disabled = true;
+        btn.textContent = 'SCANNING...';
 
         try {
-          const ganLib = ganLibModule || await preloadGanLib();
-          if (!ganLib) {
-            throw new Error('Could not load gan-web-bluetooth library.');
+          if (!ganModule) {
+            await preloadGanDriver();
+          }
+          if (!ganModule || typeof ganModule.connectGanCube !== 'function') {
+            throw new Error(ganLoadError ? ganLoadError.message : 'GAN BLE driver not loaded.');
           }
 
-          setCubeDebug('Scanning for GAN cube... Select your cube in the popup.');
+          setDiag('Opening Bluetooth picker... Twist a face on your GAN i4 to keep it awake.');
 
-          const macProvider = async (_device, isFallbackCall) => {
-            const saved = (document.getElementById('inputMac').value || localStorage.getItem(STORAGE_KEYS.mac) || '').trim();
-            if (saved && /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(saved)) {
-              return saved;
-            }
+          const customMacProvider = async (_device, isFallbackCall) => {
             if (isFallbackCall) {
-              return await requestMacFromModal();
+              setDiag('Cube needs MAC address for encryption salt...');
+              return await promptMacAddressModal();
             }
-            return null;
+            return localStorage.getItem(STORAGE_KEYS.mac) || null;
           };
 
-          ganConn = await ganLib.connectGanCube(macProvider);
-          updateBleUi(true, ganConn.deviceName || 'GAN i4');
-          setCubeDebug(`Connected to ${ganConn.deviceName || 'GAN Cube'}. Twist L/R to test!`);
-          showToast(`Paired: ${ganConn.deviceName || 'GAN Cube'}`);
+          const conn = await ganModule.connectGanCube(customMacProvider);
+          ble.conn = conn;
+          ble.connected = true;
+          updateBleUI();
+          setDiag(`Connected to ${conn.deviceName || 'GAN Smart Cube'}!`);
+          showToast('GAN Cube connected!');
 
-          try {
-            await ganConn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
-          } catch (_) {}
-
-          ganConn.events$.subscribe((ev) => {
-            if (ev.type === 'MOVE') {
+          conn.events$.subscribe((ev) => {
+            if (ev.type === 'MOVE' && ev.move) {
               handleCubeMove(ev.move);
-            } else if (ev.type === 'BATTERY') {
-              updateBleUi(true, ganConn?.deviceName || 'GAN i4', ev.batteryLevel);
+            } else if (ev.type === 'BATTERY' && ev.batteryLevel != null) {
+              ble.battery = ev.batteryLevel;
+              updateBleUI();
             } else if (ev.type === 'DISCONNECT') {
-              ganConn = null;
-              updateBleUi(false);
-              setCubeDebug('Cube disconnected.');
-              showToast('Cube disconnected');
+              ble.connected = false;
+              ble.conn = null;
+              updateBleUI();
+              setDiag('Cube disconnected.');
+              showToast('GAN Cube disconnected');
             }
           });
+
+          try {
+            await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
+          } catch (_) {}
+
         } catch (err) {
-          console.error('GAN BLE error:', err);
-          const errMsg = err && err.message ? err.message : String(err);
-          if (errMsg.toLowerCase().includes('cancel')) {
-            setCubeDebug('Pairing cancelled. Twist a layer on the cube and try again.');
-            showToast('Pairing cancelled');
-          } else {
-            setCubeDebug(`Pairing error: ${errMsg}`, true);
-            showToast('Could not pair cube. See details in modal.');
-          }
-          updateBleUi(false);
+          console.error('GAN BLE connect error:', err);
+          const msg = err && err.message ? err.message : String(err);
+          setDiag(`Connect failed: ${msg}`, true);
+          showToast('Could not connect cube');
         } finally {
-          btnConnect.disabled = false;
+          btn.disabled = false;
+          btn.textContent = 'CONNECT GAN CUBE';
         }
       }
 
-      /**
-       * Processes incoming GAN cube move notation (e.g. "L", "L'", "R", "R'", "U", "U'").
-       */
-      function handleCubeMove(moveStr) {
-        if (!moveStr) return;
-        const baseFace = moveStr.replace("'", '').replace('2', '').toUpperCase();
+      function disconnectGanCube() {
+        if (ble.conn) {
+          try { ble.conn.disconnect(); } catch (_) {}
+        }
+        ble.conn = null;
+        ble.connected = false;
+        updateBleUI();
+        setDiag('Disconnected by user.');
+        showToast('Cube disconnected');
+      }
 
-        document.getElementById('cubeLastMove').textContent = moveStr;
+      function handleCubeMove(moveStr) {
+        const face = moveStr.charAt(0).toUpperCase();
+        const isPrime = moveStr.includes("'");
+
         const pill = document.getElementById('bleMovePill');
         pill.textContent = moveStr;
         pill.classList.remove('hidden');
+        document.getElementById('cubeLastMove').textContent = moveStr;
 
-        if (calibrationStep === 1) {
-          settings.leftFace = baseFace;
-          calibrationStep = 2;
-          document.getElementById('calPrompt').textContent = `Left = ${baseFace}. Now twist your RIGHT hand face...`;
+        if (ble.calibratingStep === 1) {
+          settings.leftFace = face;
+          ble.calibratingStep = 2;
+          document.getElementById('calibHint').textContent = `Left bound to [${face}]. Now twist your RIGHT layer...`;
           saveSettings();
           return;
-        } else if (calibrationStep === 2) {
-          if (baseFace === settings.leftFace) {
-            showToast('Pick a different face for Right!');
+        }
+        if (ble.calibratingStep === 2) {
+          if (face === settings.leftFace) {
+            showToast('Twist a DIFFERENT layer for Right!');
             return;
           }
-          settings.rightFace = baseFace;
-          calibrationStep = 0;
-          document.getElementById('calPrompt').classList.add('hidden');
+          settings.rightFace = face;
+          ble.calibratingStep = 0;
+          document.getElementById('calibHint').textContent = `Calibrated! Left = ${settings.leftFace}, Right = ${settings.rightFace}.`;
           saveSettings();
-          showToast(`Calibrated: Left=${settings.leftFace}, Right=${settings.rightFace}`);
+          showToast(`Bound ${settings.leftFace} / ${settings.rightFace}`);
           return;
         }
 
-        if (baseFace === 'U' && (game.state === 'start' || game.state === 'gameover')) {
+        if (face === 'U' && (game.state === 'gameover' || game.state === 'start')) {
           startGame();
           return;
         }
 
-        if (baseFace === settings.leftFace) {
-          triggerPaddle('left');
-        } else if (baseFace === settings.rightFace) {
-          triggerPaddle('right');
+        if (face === settings.leftFace) {
+          triggerPaddleStroke('left', isPrime ? -1 : 1);
+        } else if (face === settings.rightFace) {
+          triggerPaddleStroke('right', isPrime ? -1 : 1);
         }
       }
 
       /* =========================================================================
-       * 6. 3D TEMPLE RUN-STYLE ENGINE (THREE.JS) & RIVER PHYSICS
+       * 6. 3D RIVER RAPIDS ENGINE (THREE.JS - REALISTIC ALPINE CANYON)
        * ========================================================================= */
       const canvas = document.getElementById('gameCanvas');
+      const wrapper = document.getElementById('canvasWrapper');
       const floatingLayer = document.getElementById('floatingLayer');
 
-      const RIVER_HALF_WIDTH = 6.4;
-      const PLAYABLE_HALF_WIDTH = 5.4;
-      const SPAWN_Z = -105;
+      const RIVER_HALF_WIDTH = 7.4;
+      const PLAYABLE_HALF_WIDTH = 6.2;
+      const SPAWN_Z = -112;
       const DESPAWN_Z = 14;
 
       let scene, camera, renderer;
-      let kayakGroup, paddlePivot, wakeMesh;
+      let kayakGroup, paddlePivot, wakeMesh, shieldBubbleMesh, waterMesh;
+      let waterBasePos = null;
       let sharedGeo = {};
       let sharedMat = {};
       const sceneryChunks = [];
+      const clouds = [];
+
+      // FPS tracker
+      const fpsTracker = {
+        frames: 0,
+        lastCheck: performance.now(),
+        value: 60
+      };
 
       // Camera drag orbit state (mouse drag lets user tweak viewing angle)
       const camControl = {
@@ -1074,11 +1148,9 @@
         state: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
         width: 480,
         height: 760,
-        score: 0,
+        score: 0,       // Directly equals coins collected
         coins: 0,
-        combo: 1,
-        maxCombo: 1,
-        comboTimer: 0,
+        dodged: 0,
         hp: 3,
         maxHp: 3,
         speed: 22,
@@ -1088,14 +1160,23 @@
         shakeIntensity: 0,
         invulnTimer: 0,
         spawnTimer: 0,
-        gateTimer: 4.5,
-        currentTimer: 6.5,
+        gateTimer: 5.5,
+        currentTimer: 7.0,
+        powerupTimer: 9.0,
+        rampTimer: 8.5,
+        throwTimer: 7.5,
         lastTime: 0,
         lastStrokeSide: null,
         lastStrokeTime: 0,
 
+        // Active power-ups
+        magnetTimer: 0,
+        hasShield: false,
+
         kayak: {
           x: 0,
+          y: 0,
+          vy: 0,
           vx: 0,
           angle: 0,
           angVel: 0,
@@ -1109,17 +1190,32 @@
         collectibles: [],
         gates: [],
         currents: [],
+        powerups: [],
+        ramps: [],
+        projectiles: [],
         particles: [],
         floats: [],
         waterStreaks: []
       };
 
+      function flashVignette(colorRgba) {
+        const el = document.getElementById('screenVignette');
+        el.style.boxShadow = `inset 0 0 90px 26px ${colorRgba}`;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 260);
+      }
+
       function initThreeScene() {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0c243c);
-        scene.fog = new THREE.FogExp2(0x0c243c, 0.0115);
+        // Crisp sunlit alpine sky & atmospheric haze
+        scene.background = new THREE.Color(0x7dd3fc);
+        scene.fog = new THREE.FogExp2(0x93c5fd, 0.0085);
 
-        camera = new THREE.PerspectiveCamera(62, 1, 0.1, 170);
+        camera = new THREE.PerspectiveCamera(62, 1, 0.1, 210);
         camera.position.set(0, 5.2, 8.8);
         camera.lookAt(0, 0.7, -14);
 
@@ -1127,114 +1223,190 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputEncoding = THREE.sRGBEncoding;
 
-        const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x0b3b2e, 0.9);
+        // Warm alpine daylight lighting
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x166534, 0.95);
         scene.add(hemiLight);
 
-        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
-        dirLight.position.set(16, 28, 12);
-        scene.add(dirLight);
+        const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.25);
+        sunLight.position.set(22, 36, 10);
+        scene.add(sunLight);
 
-        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
-        rimLight.position.set(-14, 10, -25);
-        scene.add(rimLight);
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+        fillLight.position.set(-18, 12, -25);
+        scene.add(fillLight);
+
+        // Glowing Alpine Sun in the distance
+        const sunMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(7.5, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+        );
+        sunMesh.position.set(28, 38, -145);
+        scene.add(sunMesh);
+
+        // Distant Snow-Capped Mountain Range Silhouette
+        const mtnMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95, flatShading: true });
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7, flatShading: true });
+        for (let i = -4; i <= 4; i++) {
+          const h = 24 + Math.abs(Math.sin(i * 1.7)) * 22;
+          const r = 16 + Math.abs(Math.cos(i * 1.3)) * 10;
+          const mtn = new THREE.Group();
+          const base = new THREE.Mesh(new THREE.ConeGeometry(r, h, 5), mtnMat);
+          base.position.y = h * 0.5 - 2;
+          mtn.add(base);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.36, 5), snowMat);
+          cap.position.y = h * 0.82 - 2;
+          mtn.add(cap);
+          mtn.position.set(i * 22 + (i % 2) * 5, 0, -142 - Math.abs(i) * 4);
+          scene.add(mtn);
+        }
+
+        // Soft Drifting Low-Poly Clouds
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 });
+        for (let i = 0; i < 9; i++) {
+          const cg = new THREE.Group();
+          for (let p = 0; p < 3; p++) {
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6 + Math.random() * 1.6, 0), cloudMat);
+            puff.position.set((p - 1) * 2.5, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 1.2);
+            puff.scale.set(1.3, 0.6, 1.0);
+            cg.add(puff);
+          }
+          cg.position.set((Math.random() - 0.5) * 110, 24 + Math.random() * 14, -40 - Math.random() * 105);
+          scene.add(cg);
+          clouds.push({ mesh: cg, speed: 0.6 + Math.random() * 0.8 });
+        }
 
         sharedGeo = {
           rock: new THREE.DodecahedronGeometry(1, 0),
-          foamRing: new THREE.RingGeometry(0.95, 1.28, 16),
+          foamRing: new THREE.RingGeometry(0.95, 1.32, 18),
           log: new THREE.CylinderGeometry(0.42, 0.42, 1, 10),
           coin: new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16),
-          buoy: new THREE.SphereGeometry(0.55, 12, 12),
+          buoy: new THREE.SphereGeometry(0.52, 12, 12),
           particle: new THREE.DodecahedronGeometry(0.18, 0),
-          streak: new THREE.PlaneGeometry(0.16, 3.6),
-          treeTrunk: new THREE.CylinderGeometry(0.24, 0.34, 1.8, 6),
-          treeCone1: new THREE.ConeGeometry(1.5, 3.2, 6),
-          treeCone2: new THREE.ConeGeometry(1.15, 2.6, 6),
-          cliff: new THREE.DodecahedronGeometry(3.2, 0)
+          streak: new THREE.PlaneGeometry(0.15, 3.8),
+          treeTrunk: new THREE.CylinderGeometry(0.24, 0.36, 2.0, 6),
+          treeCone1: new THREE.ConeGeometry(1.6, 3.0, 7),
+          treeCone2: new THREE.ConeGeometry(1.25, 2.5, 7),
+          treeCone3: new THREE.ConeGeometry(0.85, 2.0, 7),
+          cliff: new THREE.DodecahedronGeometry(3.2, 0),
+          bush: new THREE.DodecahedronGeometry(0.75, 0),
+          targetRing: new THREE.RingGeometry(1.1, 1.5, 24)
         };
 
         sharedMat = {
-          rock: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, flatShading: true }),
-          foam: new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
-          log: new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9, flatShading: true }),
-          coin: new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x92400e, emissiveIntensity: 0.45, metalness: 0.6, roughness: 0.25 }),
+          rock: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, flatShading: true }),
+          foam: new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.62, side: THREE.DoubleSide }),
+          log: new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.92, flatShading: true }),
+          coin: new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.45, metalness: 0.65, roughness: 0.2 }),
           buoy: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35, roughness: 0.3 }),
-          gateRibbon: new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.35, side: THREE.DoubleSide }),
-          currentZone: new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide }),
-          streak: new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32 }),
+          gateRibbon: new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.38, side: THREE.DoubleSide }),
+          currentZone: new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32, side: THREE.DoubleSide }),
+          streak: new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.38 }),
           trunk: new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95, flatShading: true }),
-          pine: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, flatShading: true }),
-          pineDark: new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85, flatShading: true }),
-          cliff: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.95, flatShading: true })
+          pine1: new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85, flatShading: true }),
+          pine2: new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85, flatShading: true }),
+          pine3: new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.85, flatShading: true }),
+          cliff: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92, flatShading: true }),
+          sand: new THREE.MeshStandardMaterial({ color: 0xd6c7a1, roughness: 0.95, flatShading: true }),
+          bush: new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85, flatShading: true }),
+          magnet: new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xa21caf, emissiveIntensity: 0.5, metalness: 0.5, roughness: 0.2 }),
+          shield: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, transparent: true, opacity: 0.85 }),
+          ramp: new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.55, roughness: 0.25 }),
+          targetRing: new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.82, side: THREE.DoubleSide })
         };
 
-        // 1. River Surface Plane
-        const waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 2, 160);
+        // 1. Subdivided Animated Shimmering River Surface
+        const waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 2.4, 165, 16, 36);
+        waterBasePos = waterGeo.attributes.position.array.slice();
         const waterMat = new THREE.MeshStandardMaterial({
-          color: 0x0b779b,
-          roughness: 0.25,
-          metalness: 0.15
+          color: 0x0284c7,
+          roughness: 0.18,
+          metalness: 0.22,
+          flatShading: true
         });
-        const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh = new THREE.Mesh(waterGeo, waterMat);
         waterMesh.rotation.x = -Math.PI / 2;
         waterMesh.position.set(0, 0, -52);
         scene.add(waterMesh);
 
-        // 2. Left & Right Sloped Riverbanks
-        const bankGeo = new THREE.BoxGeometry(18, 3.2, 165);
-        const bankMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9, flatShading: true });
+        // 2. Realistic Sloped Riverbanks (Pebble Shore + Grassy Slope + Upper Ridge)
+        const grassMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.9, flatShading: true });
+        const upperGrassMat = new THREE.MeshStandardMaterial({ color: 0x276749, roughness: 0.92, flatShading: true });
+
         [-1, 1].forEach((side) => {
-          const bank = new THREE.Mesh(bankGeo, bankMat);
-          bank.position.set(side * (RIVER_HALF_WIDTH + 9), 0.7, -52);
-          scene.add(bank);
+          const shore = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 168), sharedMat.sand);
+          shore.position.set(side * (RIVER_HALF_WIDTH + 0.55), 0.15, -52);
+          shore.rotation.z = side * 0.22;
+          scene.add(shore);
+
+          const slope = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 168), grassMat);
+          slope.position.set(side * (RIVER_HALF_WIDTH + 3.2), 1.0, -52);
+          slope.rotation.z = side * 0.34;
+          scene.add(slope);
+
+          const meadow = new THREE.Mesh(new THREE.BoxGeometry(22, 3.0, 168), upperGrassMat);
+          meadow.position.set(side * (RIVER_HALF_WIDTH + 15.5), 1.7, -52);
+          scene.add(meadow);
 
           const shoreFoam = new THREE.Mesh(
-            new THREE.PlaneGeometry(0.55, 165),
-            new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 })
+            new THREE.PlaneGeometry(0.65, 165),
+            new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.52 })
           );
           shoreFoam.rotation.x = -Math.PI / 2;
-          shoreFoam.position.set(side * (RIVER_HALF_WIDTH + 0.1), 0.03, -52);
+          shoreFoam.position.set(side * (RIVER_HALF_WIDTH - 0.1), 0.05, -52);
           scene.add(shoreFoam);
         });
 
-        // 3. Repeating 3D Forest & Canyon Scenery Chunks
+        // 3. Detailed Repeating 3D Forest, Boulders, Bushes & Occasional Wooden Arch Bridge
         const chunkSpacing = 12;
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 13; i++) {
           const z = 14 - i * chunkSpacing;
           const chunk = new THREE.Group();
           chunk.position.z = z;
 
           [-1, 1].forEach((side) => {
             const tree1 = createPineTree(1.0 + Math.random() * 0.45);
-            tree1.position.set(side * (RIVER_HALF_WIDTH + 2.2 + Math.random() * 2.5), 2.1, (Math.random() - 0.5) * 5);
+            tree1.position.set(side * (RIVER_HALF_WIDTH + 3.2 + Math.random() * 2.4), 1.9, (Math.random() - 0.5) * 5);
             chunk.add(tree1);
 
-            const tree2 = createPineTree(1.2 + Math.random() * 0.5);
-            tree2.position.set(side * (RIVER_HALF_WIDTH + 5.8 + Math.random() * 3.5), 2.1, (Math.random() - 0.5) * 6);
+            const tree2 = createPineTree(1.25 + Math.random() * 0.55);
+            tree2.position.set(side * (RIVER_HALF_WIDTH + 7.2 + Math.random() * 4.0), 2.9, (Math.random() - 0.5) * 6);
             chunk.add(tree2);
 
-            if (Math.random() < 0.65) {
+            if (Math.random() < 0.78) {
               const cliff = new THREE.Mesh(sharedGeo.cliff, sharedMat.cliff);
-              cliff.scale.set(0.65 + Math.random() * 0.5, 0.55 + Math.random() * 0.7, 0.75 + Math.random() * 0.5);
-              cliff.position.set(side * (RIVER_HALF_WIDTH + 1.4), 1.4, (Math.random() - 0.5) * 6);
+              cliff.scale.set(0.42 + Math.random() * 0.4, 0.35 + Math.random() * 0.45, 0.5 + Math.random() * 0.4);
+              cliff.position.set(side * (RIVER_HALF_WIDTH + 1.35 + Math.random() * 0.7), 0.75, (Math.random() - 0.5) * 6);
               cliff.rotation.set(Math.random(), Math.random(), Math.random());
               chunk.add(cliff);
             }
+
+            if (Math.random() < 0.75) {
+              const bush = new THREE.Mesh(sharedGeo.bush, sharedMat.bush);
+              bush.scale.set(0.8 + Math.random() * 0.6, 0.6 + Math.random() * 0.4, 0.8 + Math.random() * 0.6);
+              bush.position.set(side * (RIVER_HALF_WIDTH + 2.1 + Math.random() * 1.4), 1.15, (Math.random() - 0.5) * 6);
+              chunk.add(bush);
+            }
           });
+
+          if (i === 5 || i === 11) {
+            const bridge = createWoodenBridge();
+            chunk.add(bridge);
+          }
 
           scene.add(chunk);
           sceneryChunks.push(chunk);
         }
 
         // 4. Flowing whitewater streaks on the river
-        for (let i = 0; i < 42; i++) {
+        for (let i = 0; i < 46; i++) {
           const streak = new THREE.Mesh(sharedGeo.streak, sharedMat.streak);
           streak.rotation.x = -Math.PI / 2;
           streak.position.set(
             (Math.random() - 0.5) * (RIVER_HALF_WIDTH * 1.85),
-            0.04,
+            0.06,
             SPAWN_Z + Math.random() * (DESPAWN_Z - SPAWN_Z)
           );
-          streak.userData.speedMult = 0.8 + Math.random() * 0.5;
+          streak.userData.speedMult = 0.8 + Math.random() * 0.55;
           scene.add(streak);
           game.waterStreaks.push(streak);
         }
@@ -1243,19 +1415,42 @@
         buildKayak3D();
       }
 
+      function createWoodenBridge() {
+        const g = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9, flatShading: true });
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(RIVER_HALF_WIDTH * 2 + 6, 0.45, 2.2), woodMat);
+        deck.position.set(0, 5.2, 0);
+        g.add(deck);
+        [-1.0, 1.0].forEach((rz) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(RIVER_HALF_WIDTH * 2 + 6, 0.18, 0.16), woodMat);
+          rail.position.set(0, 6.2, rz);
+          g.add(rail);
+        });
+        [-1, 1].forEach((side) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.5, 0.55), woodMat);
+          post.position.set(side * (RIVER_HALF_WIDTH + 1.6), 2.8, 0);
+          g.add(post);
+        });
+        return g;
+      }
+
       function createPineTree(scale = 1) {
         const g = new THREE.Group();
         const trunk = new THREE.Mesh(sharedGeo.treeTrunk, sharedMat.trunk);
-        trunk.position.y = 0.9;
+        trunk.position.y = 0.95;
         g.add(trunk);
 
-        const c1 = new THREE.Mesh(sharedGeo.treeCone1, sharedMat.pineDark);
-        c1.position.y = 2.6;
+        const c1 = new THREE.Mesh(sharedGeo.treeCone1, sharedMat.pine3);
+        c1.position.y = 2.5;
         g.add(c1);
 
-        const c2 = new THREE.Mesh(sharedGeo.treeCone2, sharedMat.pine);
-        c2.position.y = 4.2;
+        const c2 = new THREE.Mesh(sharedGeo.treeCone2, sharedMat.pine2);
+        c2.position.y = 4.0;
         g.add(c2);
+
+        const c3 = new THREE.Mesh(sharedGeo.treeCone3, sharedMat.pine1);
+        c3.position.y = 5.3;
+        g.add(c3);
 
         g.scale.setScalar(scale);
         return g;
@@ -1264,202 +1459,512 @@
       function buildKayak3D() {
         kayakGroup = new THREE.Group();
 
-        const hullMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.35, metalness: 0.1 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+        const hullMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.1, flatShading: true });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 });
+        const cockpitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+        const vestMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.5 });
+        const helmetMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 });
 
-        const hullCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 1.7, 10), hullMat);
-        hullCenter.rotation.x = Math.PI / 2;
-        hullCenter.scale.set(1.0, 1.0, 0.55);
-        hullCenter.position.y = 0.25;
-        kayakGroup.add(hullCenter);
-
-        const bow = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.35, 10), hullMat);
+        const bow = new THREE.Mesh(new THREE.ConeGeometry(0.64, 1.85, 6), hullMat);
         bow.rotation.x = -Math.PI / 2;
-        bow.scale.set(1.0, 1.0, 0.55);
-        bow.position.set(0, 0.25, -1.52);
+        bow.scale.set(1, 1, 0.55);
+        bow.position.set(0, 0.32, -1.35);
         kayakGroup.add(bow);
 
-        const stern = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 10), hullMat);
+        const stern = new THREE.Mesh(new THREE.ConeGeometry(0.64, 1.75, 6), hullMat);
         stern.rotation.x = Math.PI / 2;
-        stern.scale.set(1.0, 1.0, 0.55);
-        stern.position.set(0, 0.25, 1.42);
+        stern.scale.set(1, 1, 0.55);
+        stern.position.set(0, 0.32, 1.3);
         kayakGroup.add(stern);
 
-        const cockpit = new THREE.Mesh(
-          new THREE.TorusGeometry(0.36, 0.06, 8, 16),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 })
-        );
+        const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.15, 6), hullMat);
+        mid.rotation.x = Math.PI / 2;
+        mid.scale.set(1, 1, 0.55);
+        mid.position.set(0, 0.32, 0);
+        kayakGroup.add(mid);
+
+        const cockpit = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), cockpitMat);
         cockpit.rotation.x = Math.PI / 2;
-        cockpit.scale.set(0.95, 1.35, 1);
-        cockpit.position.set(0, 0.48, 0.05);
+        cockpit.scale.set(0.85, 1.25, 1);
+        cockpit.position.set(0, 0.52, 0.05);
         kayakGroup.add(cockpit);
 
-        const vest = new THREE.Mesh(
-          new THREE.BoxGeometry(0.56, 0.58, 0.38),
-          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.5 })
-        );
-        vest.position.set(0, 0.76, 0.05);
-        kayakGroup.add(vest);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.68, 0.36), vestMat);
+        torso.position.set(0, 0.86, 0.08);
+        kayakGroup.add(torso);
 
-        const helmet = new THREE.Mesh(
-          new THREE.SphereGeometry(0.24, 14, 14),
-          new THREE.MeshStandardMaterial({ color: 0x22d3ee, roughness: 0.25 })
-        );
-        helmet.position.set(0, 1.24, 0.02);
-        kayakGroup.add(helmet);
-
-        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.14), trimMat);
-        visor.position.set(0, 1.26, -0.18);
-        kayakGroup.add(visor);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), helmetMat);
+        head.position.set(0, 1.38, 0.06);
+        kayakGroup.add(head);
 
         paddlePivot = new THREE.Group();
-        paddlePivot.position.set(0, 0.85, -0.25);
+        paddlePivot.position.set(0, 0.95, -0.18);
 
-        const shaft = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.035, 0.035, 3.1, 8),
-          new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 })
-        );
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.1, 8), trimMat);
         shaft.rotation.z = Math.PI / 2;
         paddlePivot.add(shaft);
 
-        const bladeGeo = new THREE.BoxGeometry(0.52, 0.24, 0.05);
-        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.25 });
+        const bladeGeo = new THREE.BoxGeometry(0.65, 0.04, 0.24);
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
         const bladeL = new THREE.Mesh(bladeGeo, bladeMat);
-        bladeL.position.set(-1.55, 0, 0);
+        bladeL.position.set(-1.65, 0, 0);
+        bladeL.rotation.x = 0.25;
         paddlePivot.add(bladeL);
 
         const bladeR = new THREE.Mesh(bladeGeo, bladeMat);
-        bladeR.position.set(1.55, 0, 0);
+        bladeR.position.set(1.65, 0, 0);
+        bladeR.rotation.x = -0.25;
         paddlePivot.add(bladeR);
 
         kayakGroup.add(paddlePivot);
 
-        const wakeGeo = new THREE.ConeGeometry(1.1, 3.2, 3);
-        const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+        const wakeGeo = new THREE.ConeGeometry(1.1, 2.8, 3);
+        const wakeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45 });
         wakeMesh = new THREE.Mesh(wakeGeo, wakeMat);
         wakeMesh.rotation.x = -Math.PI / 2;
         wakeMesh.scale.set(1.0, 1.0, 0.05);
         wakeMesh.position.set(0, 0.04, 2.8);
         kayakGroup.add(wakeMesh);
 
+        // Translucent 3D Bubble Shield around the kayak (hidden until collected)
+        shieldBubbleMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(1.55, 18, 18),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, wireframe: false })
+        );
+        shieldBubbleMesh.position.set(0, 0.75, 0);
+        shieldBubbleMesh.visible = false;
+        kayakGroup.add(shieldBubbleMesh);
+
         scene.add(kayakGroup);
       }
 
-      function resizeCanvas() {
-        const wrapper = document.getElementById('canvasWrapper');
-        const rect = wrapper.getBoundingClientRect();
-        game.width = Math.max(300, Math.floor(rect.width));
-        game.height = Math.max(400, Math.floor(rect.height));
+      /* =========================================================================
+       * 6B. FUN THROWN OBJECTS FROM RIVERBANKS (5 VARIETIES)
+       * ========================================================================= */
+      const THROW_TYPES = [
+        { id: 'boulder', label: 'BOULDER', color: 0x64748b },
+        { id: 'barrel',  label: 'BARREL',  color: 0x92400e },
+        { id: 'duck',    label: 'GIANT DUCK', color: 0xfacc15 },
+        { id: 'fish',    label: 'GIANT SALMON', color: 0xfb7185 },
+        { id: 'bomb',    label: 'COCONUT BOMB', color: 0x1e293b }
+      ];
 
+      function buildThrownMesh(typeId) {
+        const g = new THREE.Group();
+        if (typeId === 'boulder') {
+          const rock = new THREE.Mesh(sharedGeo.rock, sharedMat.rock);
+          rock.scale.set(0.85, 0.75, 0.85);
+          g.add(rock);
+        } else if (typeId === 'barrel') {
+          const cyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.55, 1.2, 10),
+            new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85, flatShading: true })
+          );
+          const bandMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 });
+          [-0.35, 0.35].forEach((by) => {
+            const band = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.12, 10), bandMat);
+            band.position.y = by;
+            g.add(band);
+          });
+          g.add(cyl);
+        } else if (typeId === 'duck') {
+          const yellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+          const orange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 12), yellow);
+          body.scale.set(1.0, 0.8, 1.25);
+          g.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), yellow);
+          head.position.set(0, 0.62, -0.35);
+          g.add(head);
+          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.4, 8), orange);
+          beak.rotation.x = -Math.PI / 2;
+          beak.position.set(0, 0.58, -0.82);
+          g.add(beak);
+        } else if (typeId === 'fish') {
+          const pink = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.35, metalness: 0.2 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), pink);
+          body.scale.set(0.45, 0.7, 1.9);
+          g.add(body);
+          const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 4), pink);
+          tail.rotation.x = Math.PI / 2;
+          tail.position.z = 1.05;
+          g.add(tail);
+        } else {
+          const bomb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.65, 12, 12),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.5 })
+          );
+          g.add(bomb);
+          const fuse = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.06, 0.45, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+          );
+          fuse.position.set(0, 0.72, 0);
+          g.add(fuse);
+          const spark = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xf97316 })
+          );
+          spark.position.set(0, 0.96, 0);
+          g.add(spark);
+        }
+        return g;
+      }
+
+      function spawnBankThrow() {
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const type = THROW_TYPES[Math.floor(Math.random() * THROW_TYPES.length)];
+
+        const targetX = Math.max(-PLAYABLE_HALF_WIDTH + 0.8, Math.min(PLAYABLE_HALF_WIDTH - 0.8, game.kayak.x + (Math.random() - 0.5) * 2.2));
+        const targetZ = -4.5;
+        const startX = side * (RIVER_HALF_WIDTH + 3.2);
+        const startZ = -18;
+
+        const ring = new THREE.Mesh(sharedGeo.targetRing, sharedMat.targetRing);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(targetX, 0.09, targetZ);
+        scene.add(ring);
+
+        const mesh = buildThrownMesh(type.id);
+        mesh.position.set(startX, 2.5, startZ);
+        mesh.visible = false;
+        scene.add(mesh);
+
+        const warnEl = document.getElementById(side < 0 ? 'warnLeft' : 'warnRight');
+        const warnTxt = document.getElementById(side < 0 ? 'warnLeftText' : 'warnRightText');
+        warnTxt.textContent = type.label;
+        warnEl.classList.remove('hidden');
+        playWarningSound();
+
+        game.projectiles.push({
+          type,
+          side,
+          mesh,
+          ring,
+          startX,
+          startZ,
+          targetX,
+          targetZ,
+          phase: 'telegraph',
+          timer: 1.25,
+          flightT: 0,
+          flightDur: 0.72,
+          hit: false,
+          dodged: false
+        });
+      }
+
+      function spawnPowerup() {
+        const isMagnet = Math.random() < 0.55;
+        const x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.65);
+        const grp = new THREE.Group();
+
+        if (isMagnet) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.16, 10, 18, Math.PI * 1.25), sharedMat.magnet);
+          ring.rotation.z = Math.PI * 0.35;
+          grp.add(ring);
+        } else {
+          const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 1), sharedMat.shield);
+          grp.add(orb);
+        }
+
+        grp.position.set(x, 1.0, SPAWN_Z);
+        scene.add(grp);
+
+        game.powerups.push({
+          kind: isMagnet ? 'magnet' : 'shield',
+          mesh: grp,
+          x,
+          z: SPAWN_Z,
+          bob: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnBoostRamp() {
+        const x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.5);
+        const grp = new THREE.Group();
+
+        const wedge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.25, 4.2), sharedMat.ramp);
+        wedge.rotation.x = 0.22;
+        wedge.position.y = 0.35;
+        grp.add(wedge);
+
+        const stripe = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.9, 0.55),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+        );
+        stripe.rotation.x = -Math.PI / 2 + 0.22;
+        stripe.position.set(0, 0.52, -0.3);
+        grp.add(stripe);
+
+        grp.position.set(x, 0, SPAWN_Z);
+        scene.add(grp);
+
+        game.ramps.push({
+          mesh: grp,
+          x,
+          z: SPAWN_Z,
+          used: false
+        });
+      }
+
+      function resizeCanvas() {
+        const rect = wrapper.getBoundingClientRect();
+        game.width = Math.max(240, rect.width);
+        game.height = Math.max(260, rect.height);
         if (renderer && camera) {
           camera.aspect = game.width / game.height;
           camera.updateProjectionMatrix();
           renderer.setSize(game.width, game.height, false);
-          render();
         }
       }
 
       function renderHearts() {
         const container = document.getElementById('hudHearts');
         container.innerHTML = '';
-        const total = settings.crashMode === 'hardcore' ? 1 : 3;
-        const current = game.state === 'playing' || game.state === 'paused' ? game.hp : total;
-
-        for (let i = 0; i < total; i++) {
-          const filled = i < current;
-          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          svg.setAttribute('viewBox', '0 0 24 24');
-          svg.setAttribute('class', `w-4 h-4 sm:w-5 sm:h-5 transition-transform ${filled ? 'text-rose-500 scale-100' : 'text-slate-600 scale-90 opacity-40'}`);
-          svg.setAttribute('fill', 'currentColor');
-          svg.innerHTML = '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>';
-          container.appendChild(svg);
+        for (let i = 0; i < game.maxHp; i++) {
+          const filled = i < game.hp;
+          const span = document.createElement('span');
+          span.innerHTML = `<svg class="w-4 h-4 ${filled ? 'text-rose-500 drop-shadow-[0_0_6px_rgba(244,63,94,0.6)]' : 'text-slate-600'}" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>`;
+          container.appendChild(span);
         }
       }
 
       function updateHud() {
         document.getElementById('hudScore').textContent = Math.floor(game.score);
         document.getElementById('hudBest').textContent = Math.max(highScore, Math.floor(game.score));
-        const badge = document.getElementById('hudComboBadge');
-        badge.textContent = `x${game.combo}`;
-        badge.classList.toggle('scale-110', game.combo > 1);
+        document.getElementById('hudDistance').textContent = `${Math.floor(game.distance)}m`;
+        document.getElementById('hudSpeed').textContent = `${Math.round(game.speed * 1.35)} km/h`;
+
+        const pillMag = document.getElementById('pillMagnet');
+        if (game.magnetTimer > 0) {
+          pillMag.classList.remove('hidden');
+          document.getElementById('timerMagnet').textContent = `${Math.ceil(game.magnetTimer)}s`;
+        } else {
+          pillMag.classList.add('hidden');
+        }
+        document.getElementById('pillShield').classList.toggle('hidden', !game.hasShield);
       }
 
-      function spawnFloatingText(wx, wy, wz, text, color = '#fde047') {
-        const el = document.createElement('div');
-        el.textContent = text;
-        el.className = 'font-display font-extrabold text-sm sm:text-base whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]';
-        el.style.position = 'absolute';
-        el.style.color = color;
-        el.style.transform = 'translate(-50%, -50%)';
-        floatingLayer.appendChild(el);
-        game.floats.push({ wx, wy, wz, el, life: 1.0 });
-      }
-
-      function spawnSplashParticles(x, y, z, count = 8, hexColor = 0xe0f2fe) {
-        const mat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.9 });
+      function spawnSplashParticles(x, y, z, count, colorHex = 0xbae6fd) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
         for (let i = 0; i < count; i++) {
-          const mesh = new THREE.Mesh(sharedGeo.particle, mat);
-          mesh.position.set(x, y, z);
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 1.8 + Math.random() * 3.8;
-          scene.add(mesh);
+          const m = new THREE.Mesh(sharedGeo.particle, mat);
+          m.position.set(x, y, z);
+          scene.add(m);
           game.particles.push({
-            mesh,
-            vx: Math.cos(ang) * spd,
-            vy: 2.2 + Math.random() * 3.4,
-            vz: Math.sin(ang) * spd + game.speed * 0.25,
-            life: 0.45 + Math.random() * 0.25,
-            maxLife: 0.7
+            mesh: m,
+            vx: (Math.random() - 0.5) * 6.5,
+            vy: 2.5 + Math.random() * 4.5,
+            vz: (Math.random() - 0.5) * 5.0,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6
           });
         }
       }
 
-      function triggerPaddle(rawSide) {
+      function spawnFloatingText(worldX, worldY, worldZ, text, color = '#fde047') {
+        const el = document.createElement('div');
+        el.className = 'absolute font-display font-extrabold text-sm sm:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] whitespace-nowrap';
+        el.style.color = color;
+        el.textContent = text;
+        floatingLayer.appendChild(el);
+        game.floats.push({
+          el,
+          pos: new THREE.Vector3(worldX, worldY, worldZ),
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+       * PADDLE STROKE PHYSICS
+       * ----------------------------------------------------------------------- */
+      function triggerPaddleStroke(side, _dirSign = 1) {
+        if (game.state === 'start') {
+          startGame();
+        }
         if (game.state !== 'playing') return;
 
-        const side = settings.invertLR ? (rawSide === 'left' ? 'right' : 'left') : rawSide;
-
-        const btn = document.getElementById(rawSide === 'left' ? 'btnLeftPaddle' : 'btnRightPaddle');
-        btn.classList.add('is-pressed');
-        setTimeout(() => btn.classList.remove('is-pressed'), 110);
+        ensureAudio();
+        const effectiveSide = settings.invertLR
+          ? (side === 'left' ? 'right' : 'left')
+          : side;
 
         const now = performance.now();
-        const isPowerStroke = (game.lastStrokeSide === side && (now - game.lastStrokeTime) < 340);
-        game.lastStrokeSide = side;
+        const isPowerStroke = (game.lastStrokeSide === effectiveSide && (now - game.lastStrokeTime) < 260);
+        game.lastStrokeSide = effectiveSide;
         game.lastStrokeTime = now;
 
-        const power = isPowerStroke ? 1.32 : 1.0;
-        const k = game.kayak;
+        const boostMult = isPowerStroke ? 1.4 : 1.0;
 
-        if (settings.steering === 'arcade') {
-          const dir = side === 'left' ? -1 : 1;
-          k.vx += dir * 6.8 * power;
-          k.vx = Math.max(-11.5, Math.min(11.5, k.vx));
-          k.angle = Math.max(-0.46, Math.min(0.46, k.angle - dir * 0.16));
+        const padBtn = document.getElementById(side === 'left' ? 'btnPadLeft' : 'btnPadRight');
+        padBtn.classList.add('is-active');
+        setTimeout(() => padBtn.classList.remove('is-active'), 130);
+
+        if (effectiveSide === 'left') {
+          game.kayak.paddleAnimL = 1.0;
+          if (settings.steering === 'arcade') {
+            game.kayak.vx -= 6.8 * boostMult;
+            game.kayak.angle = Math.min(0.45, game.kayak.angle + 0.14);
+          } else {
+            game.kayak.angVel += 2.2 * boostMult;
+            game.kayak.vx -= 2.2 * boostMult;
+          }
+          spawnSplashParticles(game.kayak.x - 1.2, 0.3, 0.2, isPowerStroke ? 8 : 4);
         } else {
-          const yawDir = side === 'left' ? -1 : 1;
-          k.angVel += yawDir * 2.5 * power;
-          k.angVel = Math.max(-4.2, Math.min(4.2, k.angVel));
-          k.vx += -Math.sin(k.angle) * 4.5 * power;
+          game.kayak.paddleAnimR = 1.0;
+          if (settings.steering === 'arcade') {
+            game.kayak.vx += 6.8 * boostMult;
+            game.kayak.angle = Math.max(-0.45, game.kayak.angle - 0.14);
+          } else {
+            game.kayak.angVel -= 2.2 * boostMult;
+            game.kayak.vx += 2.2 * boostMult;
+          }
+          spawnSplashParticles(game.kayak.x + 1.2, 0.3, 0.2, isPowerStroke ? 8 : 4);
         }
 
-        if (isPowerStroke) k.boostTimer = 0.28;
-
-        if (side === 'left') {
-          k.paddleAnimL = 1.0;
-          spawnSplashParticles(k.x - 1.4, 0.25, 0.2, isPowerStroke ? 10 : 5, 0xe0f2fe);
-        } else {
-          k.paddleAnimR = 1.0;
-          spawnSplashParticles(k.x + 1.4, 0.25, 0.2, isPowerStroke ? 10 : 5, 0xe0f2fe);
+        if (isPowerStroke) {
+          game.kayak.boostTimer = 0.28;
         }
-
         playSplashSound(isPowerStroke);
       }
 
+      /* -----------------------------------------------------------------------
+       * 3D SPAWNERS (ROCKS, LOGS, COINS, FLOW GATES, SIDE CURRENTS)
+       * ----------------------------------------------------------------------- */
+      function spawnRock(x, z, r) {
+        const grp = new THREE.Group();
+        const rock = new THREE.Mesh(sharedGeo.rock, sharedMat.rock);
+        rock.scale.set(r, r * 0.8, r);
+        rock.position.y = r * 0.45;
+        rock.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        grp.add(rock);
+
+        const foam = new THREE.Mesh(sharedGeo.foamRing, sharedMat.foam);
+        foam.rotation.x = -Math.PI / 2;
+        foam.scale.setScalar(r);
+        foam.position.y = 0.06;
+        grp.add(foam);
+
+        grp.position.set(x, 0, z);
+        scene.add(grp);
+        game.obstacles.push({ type: 'rock', mesh: grp, x, z, r, nearMissed: false, hit: false });
+      }
+
+      function spawnLog(x, z, len) {
+        const grp = new THREE.Group();
+        const log = new THREE.Mesh(sharedGeo.log, sharedMat.log);
+        log.rotation.z = Math.PI / 2;
+        log.scale.set(1, len, 1);
+        log.position.y = 0.28;
+        grp.add(log);
+
+        grp.position.set(x, 0, z);
+        scene.add(grp);
+        game.obstacles.push({ type: 'log', mesh: grp, x, z, r: len * 0.48, nearMissed: false, hit: false });
+      }
+
+      function spawnCoin(x, z) {
+        const mesh = new THREE.Mesh(sharedGeo.coin, sharedMat.coin);
+        mesh.rotation.z = Math.PI / 2;
+        mesh.position.set(x, 0.8, z);
+        scene.add(mesh);
+        game.collectibles.push({
+          mesh,
+          x,
+          z,
+          collected: false,
+          bob: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnWave() {
+        const numObs = Math.random() < 0.35 ? 2 : 1;
+        const safeLaneX = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.45);
+
+        for (let i = 0; i < numObs; i++) {
+          let x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.85);
+          if (Math.abs(x - safeLaneX) < 2.5) {
+            x = safeLaneX + (safeLaneX > 0 ? -3.4 : 3.4);
+          }
+          x = Math.max(-PLAYABLE_HALF_WIDTH + 0.6, Math.min(PLAYABLE_HALF_WIDTH - 0.6, x));
+          const z = SPAWN_Z - i * 4.5;
+
+          if (Math.random() < 0.72) {
+            spawnRock(x, z, 0.85 + Math.random() * 0.55);
+          } else {
+            spawnLog(x, z, 2.2 + Math.random() * 1.1);
+          }
+        }
+
+        if (Math.random() < 0.82) {
+          const count = Math.random() < 0.55 ? 3 : 2;
+          for (let c = 0; c < count; c++) {
+            spawnCoin(safeLaneX, SPAWN_Z - c * 2.8);
+          }
+        }
+      }
+
+      function spawnFlowGate() {
+        const gateWidth = 3.8;
+        const x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.1);
+        const grp = new THREE.Group();
+
+        [-gateWidth / 2, gateWidth / 2].forEach((offsetX) => {
+          const buoy = new THREE.Mesh(sharedGeo.buoy, sharedMat.buoy);
+          buoy.position.set(offsetX, 0.45, 0);
+          grp.add(buoy);
+        });
+
+        const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(gateWidth, 0.4), sharedMat.gateRibbon);
+        ribbon.rotation.x = -Math.PI / 2;
+        ribbon.position.y = 0.08;
+        grp.add(ribbon);
+
+        grp.position.set(x, 0, SPAWN_Z - 6);
+        scene.add(grp);
+
+        game.gates.push({
+          mesh: grp,
+          x,
+          z: SPAWN_Z - 6,
+          w: gateWidth,
+          passed: false
+        });
+      }
+
+      function spawnCurrentStream() {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const w = 4.2;
+        const len = 14;
+        const x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.1);
+
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, len), sharedMat.currentZone);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(x, 0.05, SPAWN_Z - 12);
+        scene.add(plane);
+
+        game.currents.push({
+          mesh: plane,
+          x,
+          z: SPAWN_Z - 12,
+          w,
+          len,
+          push: dir * 5.2
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+       * GAME LIFECYCLE
+       * ----------------------------------------------------------------------- */
       function clearDynamicWorld() {
         const removeList = (arr) => {
           for (const item of arr) {
             if (item.mesh) scene.remove(item.mesh);
+            if (item.ring) scene.remove(item.ring);
           }
           arr.length = 0;
         };
@@ -1467,9 +1972,14 @@
         removeList(game.collectibles);
         removeList(game.gates);
         removeList(game.currents);
+        removeList(game.powerups);
+        removeList(game.ramps);
+        removeList(game.projectiles);
         removeList(game.particles);
         for (const f of game.floats) f.el.remove();
         game.floats.length = 0;
+        document.getElementById('warnLeft').classList.add('hidden');
+        document.getElementById('warnRight').classList.add('hidden');
       }
 
       function startGame() {
@@ -1479,9 +1989,7 @@
         game.state = 'playing';
         game.score = 0;
         game.coins = 0;
-        game.combo = 1;
-        game.maxCombo = 1;
-        game.comboTimer = 0;
+        game.dodged = 0;
         game.maxHp = settings.crashMode === 'hardcore' ? 1 : 3;
         game.hp = game.maxHp;
         game.speed = 22;
@@ -1489,10 +1997,17 @@
         game.invulnTimer = 0;
         game.shakeTime = 0;
         game.spawnTimer = 0.65;
-        game.gateTimer = 5.0;
+        game.gateTimer = 5.5;
         game.currentTimer = 7.0;
+        game.powerupTimer = 9.0;
+        game.rampTimer = 8.5;
+        game.throwTimer = 7.0;
+        game.magnetTimer = 0;
+        game.hasShield = false;
 
         game.kayak.x = 0;
+        game.kayak.y = 0;
+        game.kayak.vy = 0;
         game.kayak.vx = 0;
         game.kayak.angle = 0;
         game.kayak.angVel = 0;
@@ -1501,10 +2016,12 @@
         game.kayak.paddleAnimR = 0;
         game.kayak.boostTimer = 0;
         kayakGroup.visible = true;
+        if (shieldBubbleMesh) shieldBubbleMesh.visible = false;
 
         document.getElementById('overlayStart').classList.add('hidden');
         document.getElementById('overlayGameOver').classList.add('hidden');
         document.getElementById('overlayPause').classList.add('hidden');
+        document.getElementById('telemetryPill').classList.remove('hidden');
         document.getElementById('iconPause').classList.remove('hidden');
         document.getElementById('iconPlay').classList.add('hidden');
 
@@ -1520,12 +2037,10 @@
           document.getElementById('iconPlay').classList.remove('hidden');
         } else if (game.state === 'paused') {
           game.state = 'playing';
+          game.lastTime = performance.now();
           document.getElementById('overlayPause').classList.add('hidden');
           document.getElementById('iconPause').classList.remove('hidden');
           document.getElementById('iconPlay').classList.add('hidden');
-          game.lastTime = performance.now();
-        } else if (game.state === 'start' || game.state === 'gameover') {
-          startGame();
         }
       }
 
@@ -1538,175 +2053,57 @@
 
         document.getElementById('goScore').textContent = finalScore;
         document.getElementById('goBest').textContent = highScore;
-        document.getElementById('goCoins').textContent = game.coins;
-        document.getElementById('goCombo').textContent = `x${game.maxCombo}`;
+        document.getElementById('goDistance').textContent = `${Math.floor(game.distance)}m`;
+        document.getElementById('goDodged').textContent = game.dodged;
         document.getElementById('goNewBest').classList.toggle('hidden', !isNewBest);
 
+        document.getElementById('warnLeft').classList.add('hidden');
+        document.getElementById('warnRight').classList.add('hidden');
         document.getElementById('overlayGameOver').classList.remove('hidden');
         document.getElementById('iconPause').classList.add('hidden');
         document.getElementById('iconPlay').classList.remove('hidden');
       }
 
-      function spawnWave() {
-        const count = (game.speed > 30 && Math.random() < 0.48) ? 2 : 1;
-        const placedX = [];
-
-        for (let i = 0; i < count; i++) {
-          const isLog = Math.random() < 0.28;
-          const x = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.85);
-
-          if (placedX.some((px) => Math.abs(px - x) < 3.4)) continue;
-          placedX.push(x);
-
-          const z = SPAWN_Z - i * 4.5;
-
-          if (isLog) {
-            const len = 2.6 + Math.random() * 1.2;
-            const grp = new THREE.Group();
-            const logMesh = new THREE.Mesh(sharedGeo.log, sharedMat.log);
-            logMesh.rotation.z = Math.PI / 2;
-            logMesh.scale.set(1, len, 1);
-            grp.add(logMesh);
-            grp.position.set(x, 0.25, z);
-            grp.rotation.y = (Math.random() - 0.5) * 0.5;
-            scene.add(grp);
-
-            game.obstacles.push({
-              type: 'log',
-              mesh: grp,
-              x, z,
-              r: len * 0.42,
-              nearMissed: false,
-              hit: false
-            });
-          } else {
-            const r = 0.85 + Math.random() * 0.65;
-            const grp = new THREE.Group();
-            const rock = new THREE.Mesh(sharedGeo.rock, sharedMat.rock);
-            rock.scale.set(r, r * (0.75 + Math.random() * 0.45), r);
-            rock.rotation.set(Math.random(), Math.random(), Math.random());
-            rock.position.y = r * 0.35;
-            grp.add(rock);
-
-            const foam = new THREE.Mesh(sharedGeo.foamRing, sharedMat.foam);
-            foam.rotation.x = -Math.PI / 2;
-            foam.scale.setScalar(r);
-            foam.position.y = 0.05;
-            grp.add(foam);
-
-            grp.position.set(x, 0, z);
-            scene.add(grp);
-
-            game.obstacles.push({
-              type: 'rock',
-              mesh: grp,
-              x, z, r,
-              nearMissed: false,
-              hit: false
-            });
-          }
-        }
-
-        if (Math.random() < 0.75) {
-          let cx = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.7);
-          if (placedX.length && Math.abs(cx - placedX[0]) < 2.6) {
-            cx = placedX[0] > 0 ? -PLAYABLE_HALF_WIDTH * 0.55 : PLAYABLE_HALF_WIDTH * 0.55;
-          }
-          const coinCount = 2 + (Math.random() < 0.45 ? 1 : 0);
-          for (let c = 0; c < coinCount; c++) {
-            const mesh = new THREE.Mesh(sharedGeo.coin, sharedMat.coin);
-            mesh.rotation.z = Math.PI / 2;
-            const coinX = Math.max(-PLAYABLE_HALF_WIDTH, Math.min(PLAYABLE_HALF_WIDTH, cx + Math.sin(c * 0.7) * 0.65));
-            const coinZ = SPAWN_Z - c * 4.2;
-            mesh.position.set(coinX, 0.85, coinZ);
-            scene.add(mesh);
-
-            game.collectibles.push({
-              mesh,
-              x: coinX,
-              z: coinZ,
-              collected: false,
-              bob: Math.random() * Math.PI * 2
-            });
-          }
-        }
+      /* =========================================================================
+       * 7. UPDATE & RENDER LOOP (3D)
+       * ========================================================================= */
+      function addCoinScore(coinAmount) {
+        const mult = settings.crashMode === 'hardcore' ? 2 : 1;
+        const gained = coinAmount * mult;
+        game.coins += gained;
+        game.score = game.coins;
+        return gained;
       }
 
-      function spawnFlowGate() {
-        const gateWidth = 3.6;
-        const cx = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 2 - gateWidth - 0.8);
-        const grp = new THREE.Group();
-
-        [-gateWidth / 2, gateWidth / 2].forEach((bx) => {
-          const buoy = new THREE.Mesh(sharedGeo.buoy, sharedMat.buoy);
-          buoy.position.set(bx, 0.35, 0);
-          grp.add(buoy);
-
-          const pole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.06, 0.06, 1.8, 6),
-            new THREE.MeshBasicMaterial({ color: 0xffffff })
-          );
-          pole.position.set(bx, 1.1, 0);
-          grp.add(pole);
-        });
-
-        const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(gateWidth, 0.55), sharedMat.gateRibbon);
-        ribbon.position.set(0, 1.55, 0);
-        grp.add(ribbon);
-
-        grp.position.set(cx, 0, SPAWN_Z);
-        scene.add(grp);
-
-        game.gates.push({ mesh: grp, x: cx, z: SPAWN_Z, w: gateWidth, passed: false });
-      }
-
-      function spawnCurrentStream() {
-        const w = 2.8;
-        const len = 14;
-        const cx = (Math.random() - 0.5) * (PLAYABLE_HALF_WIDTH * 1.6);
-        const pushDir = Math.random() < 0.5 ? -1 : 1;
-
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, len), sharedMat.currentZone);
-        mesh.rotation.x = -Math.PI / 2;
-        mesh.position.set(cx, 0.05, SPAWN_Z - 6);
-        scene.add(mesh);
-
-        game.currents.push({
-          mesh,
-          x: cx,
-          z: SPAWN_Z - 6,
-          w,
-          len,
-          push: pushDir * 5.2
-        });
-      }
-
-      function addScore(points) {
-        const modeMult = settings.crashMode === 'hardcore' ? 1.5 : 1.0;
-        game.score += points * game.combo * modeMult;
-      }
-
-      function bumpCombo() {
-        game.combo = Math.min(8, game.combo + 1);
-        game.maxCombo = Math.max(game.maxCombo, game.combo);
-        game.comboTimer = 4.5;
-      }
-
-      function handleObstacleHit(obs) {
+      function handleObstacleHit(obs, hitLabel = 'OUCH!') {
         if (game.invulnTimer > 0 || obs.hit) return;
         obs.hit = true;
+
+        if (game.hasShield) {
+          game.hasShield = false;
+          if (shieldBubbleMesh) shieldBubbleMesh.visible = false;
+          game.invulnTimer = 0.85;
+          game.shakeTime = 0.16;
+          game.shakeIntensity = 0.22;
+          spawnSplashParticles(game.kayak.x, 0.9, 0, 14, 0x38bdf8);
+          spawnFloatingText(game.kayak.x, 2.0, 0, 'SHIELD SAVED!', '#38bdf8');
+          flashVignette('rgba(56, 189, 248, 0.45)');
+          playShieldBreakSound();
+          updateHud();
+          return;
+        }
+
         game.hp -= 1;
-        game.combo = 1;
-        game.comboTimer = 0;
         game.shakeTime = 0.3;
         game.shakeIntensity = 0.42;
         game.invulnTimer = 1.4;
 
-        const pushDir = game.kayak.x < obs.x ? -1 : 1;
+        const pushDir = game.kayak.x < (obs.x || 0) ? -1 : 1;
         game.kayak.vx = pushDir * 6.5;
 
         spawnSplashParticles(game.kayak.x, 0.7, 0, 14, 0xfb7185);
-        spawnFloatingText(game.kayak.x, 1.9, 0, 'OUCH!', '#fb7185');
+        spawnFloatingText(game.kayak.x, 1.9, 0, hitLabel, '#fb7185');
+        flashVignette('rgba(244, 63, 94, 0.5)');
         playCrashSound();
         renderHearts();
 
@@ -1716,8 +2113,25 @@
       function update(dt) {
         game.time += dt;
         const activeSpeed = game.state === 'playing'
-          ? game.speed + (game.kayak.boostTimer > 0 ? 7.5 : 0)
+          ? game.speed + (game.kayak.boostTimer > 0 ? 8.5 : 0)
           : 9.5;
+
+        // Animate gentle 3D waves on the river surface
+        if (waterMesh && waterBasePos) {
+          const pos = waterMesh.geometry.attributes.position.array;
+          for (let i = 0; i < pos.length; i += 3) {
+            const x = waterBasePos[i];
+            const y = waterBasePos[i + 1];
+            pos[i + 2] = Math.sin(x * 0.55 + game.time * 2.6) * 0.11 + Math.cos(y * 0.22 + game.time * 4.2) * 0.12;
+          }
+          waterMesh.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // Drift clouds softly across the alpine sky
+        for (const c of clouds) {
+          c.mesh.position.x += c.speed * dt;
+          if (c.mesh.position.x > 65) c.mesh.position.x = -65;
+        }
 
         for (const chunk of sceneryChunks) {
           chunk.position.z += activeSpeed * dt;
@@ -1740,22 +2154,28 @@
           return;
         }
 
-        game.speed = Math.min(44, game.speed + dt * 0.48);
-        game.distance += activeSpeed * dt;
-        game.score += (activeSpeed * dt * 0.52) * (settings.crashMode === 'hardcore' ? 1.5 : 1.0);
+        game.speed = Math.min(44, game.speed + dt * 0.45);
+        game.distance += activeSpeed * dt * 0.65;
 
         if (game.invulnTimer > 0) game.invulnTimer = Math.max(0, game.invulnTimer - dt);
         if (game.shakeTime > 0) game.shakeTime = Math.max(0, game.shakeTime - dt);
         if (game.kayak.boostTimer > 0) game.kayak.boostTimer = Math.max(0, game.kayak.boostTimer - dt);
-
-        if (game.combo > 1) {
-          game.comboTimer -= dt;
-          if (game.comboTimer <= 0) game.combo = 1;
-        }
+        if (game.magnetTimer > 0) game.magnetTimer = Math.max(0, game.magnetTimer - dt);
 
         const k = game.kayak;
         k.paddleAnimL = Math.max(0, k.paddleAnimL - dt * 4.5);
         k.paddleAnimR = Math.max(0, k.paddleAnimR - dt * 4.5);
+
+        if (k.y > 0 || k.vy > 0) {
+          k.vy -= 24 * dt;
+          k.y += k.vy * dt;
+          if (k.y <= 0) {
+            k.y = 0;
+            k.vy = 0;
+            spawnSplashParticles(k.x, 0.25, 0, 12, 0xe0f2fe);
+            playSplashSound(true);
+          }
+        }
 
         if (settings.steering === 'arcade') {
           k.vx *= Math.pow(0.06, dt);
@@ -1772,7 +2192,7 @@
           const cur = game.currents[i];
           cur.z += activeSpeed * 0.92 * dt;
           cur.mesh.position.z = cur.z;
-          if (Math.abs(k.x - cur.x) < cur.w * 0.55 && Math.abs(cur.z) < cur.len * 0.5) {
+          if (k.y < 0.3 && Math.abs(k.x - cur.x) < cur.w * 0.55 && Math.abs(cur.z) < cur.len * 0.5) {
             k.vx += cur.push * dt * 2.1;
           }
           if (cur.z > DESPAWN_Z + 10) {
@@ -1795,15 +2215,27 @@
 
         const targetRoll = -k.vx * 0.032;
         k.roll += (targetRoll - k.roll) * Math.min(1, dt * 10);
-        kayakGroup.position.set(k.x, Math.sin(game.time * 6.5) * 0.06, 0);
-        kayakGroup.rotation.set(k.boostTimer > 0 ? 0.08 : 0, k.angle, k.roll);
+        const bobY = k.y > 0 ? k.y : Math.sin(game.time * 6.5) * 0.06;
+        const pitchX = k.y > 0 ? Math.min(0.32, k.vy * 0.03) : (k.boostTimer > 0 ? 0.08 : 0);
+        kayakGroup.position.set(k.x, bobY, 0);
+        kayakGroup.rotation.set(pitchX, k.angle, k.roll);
         kayakGroup.visible = !(game.invulnTimer > 0 && Math.floor(game.invulnTimer * 14) % 2 === 0);
+
+        if (shieldBubbleMesh) {
+          shieldBubbleMesh.visible = game.hasShield;
+          if (game.hasShield) {
+            shieldBubbleMesh.rotation.y += dt * 1.5;
+            shieldBubbleMesh.scale.setScalar(1.0 + Math.sin(game.time * 6) * 0.04);
+          }
+        }
 
         const strokeTilt = (k.paddleAnimL - k.paddleAnimR) * 0.65;
         const strokeSweep = (k.paddleAnimR - k.paddleAnimL) * 0.55;
         paddlePivot.rotation.set(0, strokeSweep, strokeTilt);
+        wakeMesh.visible = k.y < 0.25;
         wakeMesh.scale.x = k.boostTimer > 0 ? 1.45 : 1.0;
 
+        // Spawners
         game.spawnTimer -= dt;
         if (game.spawnTimer <= 0) {
           spawnWave();
@@ -1813,7 +2245,7 @@
         game.gateTimer -= dt;
         if (game.gateTimer <= 0) {
           spawnFlowGate();
-          game.gateTimer = 6.2 + Math.random() * 3.5;
+          game.gateTimer = 6.8 + Math.random() * 3.5;
         }
 
         game.currentTimer -= dt;
@@ -1822,6 +2254,25 @@
           game.currentTimer = 7.5 + Math.random() * 4.0;
         }
 
+        game.powerupTimer -= dt;
+        if (game.powerupTimer <= 0) {
+          spawnPowerup();
+          game.powerupTimer = 11.0 + Math.random() * 6.0;
+        }
+
+        game.rampTimer -= dt;
+        if (game.rampTimer <= 0) {
+          spawnBoostRamp();
+          game.rampTimer = 9.5 + Math.random() * 5.0;
+        }
+
+        game.throwTimer -= dt;
+        if (game.throwTimer <= 0) {
+          spawnBankThrow();
+          game.throwTimer = Math.max(5.5, 10.5 - (game.speed - 22) * 0.14) + Math.random() * 3.5;
+        }
+
+        // Update obstacles
         for (let i = game.obstacles.length - 1; i >= 0; i--) {
           const obs = game.obstacles[i];
           obs.z += activeSpeed * dt;
@@ -1830,13 +2281,12 @@
           const dist = Math.hypot(k.x - obs.x, obs.z);
           const hitRad = obs.r + 0.55;
 
-          if (dist < hitRad) {
+          if (dist < hitRad && k.y < 1.05) {
             handleObstacleHit(obs);
           } else if (!obs.nearMissed && !obs.hit && obs.z > 0.7 && dist < hitRad + 1.35) {
             obs.nearMissed = true;
-            addScore(25);
-            bumpCombo();
-            spawnFloatingText(k.x, 1.9, 0, 'NEAR MISS +25', '#38bdf8');
+            const bonus = addCoinScore(1);
+            spawnFloatingText(k.x, 1.9, 0, `NEAR MISS +${bonus}🪙`, '#38bdf8');
             playNearMissSound();
           }
 
@@ -1846,22 +2296,33 @@
           }
         }
 
+        // Update coins
         for (let i = game.collectibles.length - 1; i >= 0; i--) {
           const coin = game.collectibles[i];
           coin.z += activeSpeed * dt;
           coin.bob += dt * 5;
+
+          if (game.magnetTimer > 0 && coin.z > -22 && coin.z < 3) {
+            const dx = k.x - coin.x;
+            const dz = 0 - coin.z;
+            const d = Math.hypot(dx, dz);
+            if (d < 9.5 && d > 0.1) {
+              coin.x += (dx / d) * 18 * dt;
+              coin.z += (dz / d) * 14 * dt;
+            }
+          }
+
+          coin.mesh.position.x = coin.x;
           coin.mesh.position.z = coin.z;
           coin.mesh.position.y = 0.8 + Math.sin(coin.bob) * 0.18;
           coin.mesh.rotation.y += dt * 3.6;
 
-          if (!coin.collected && Math.hypot(k.x - coin.x, coin.z) < 1.25) {
+          if (!coin.collected && Math.hypot(k.x - coin.x, coin.z) < 1.35) {
             coin.collected = true;
-            game.coins += 1;
-            addScore(20);
-            game.comboTimer = Math.max(game.comboTimer, 3.8);
+            const gained = addCoinScore(1);
             spawnSplashParticles(coin.x, 0.8, coin.z, 7, 0xfde047);
-            spawnFloatingText(coin.x, 1.8, coin.z, `+${Math.round(20 * game.combo)}`, '#fde047');
-            playCoinSound(game.combo);
+            spawnFloatingText(coin.x, 1.8, coin.z, `+${gained}`, '#fde047');
+            playCoinSound(1);
             scene.remove(coin.mesh);
             game.collectibles.splice(i, 1);
             continue;
@@ -1873,6 +2334,7 @@
           }
         }
 
+        // Update Flow Gates
         for (let i = game.gates.length - 1; i >= 0; i--) {
           const gate = game.gates[i];
           gate.z += activeSpeed * dt;
@@ -1880,11 +2342,10 @@
 
           if (!gate.passed && gate.z >= 0) {
             gate.passed = true;
-            if (Math.abs(k.x - gate.x) < gate.w * 0.52) {
-              bumpCombo();
-              addScore(60);
+            if (Math.abs(k.x - gate.x) < gate.w * 0.54) {
+              const gained = addCoinScore(3);
               spawnSplashParticles(k.x, 0.9, 0, 12, 0x34d399);
-              spawnFloatingText(k.x, 2.2, 0, `GATE x${game.combo}!`, '#34d399');
+              spawnFloatingText(k.x, 2.2, 0, `GATE +${gained}🪙`, '#34d399');
               playGateSound();
             }
           }
@@ -1895,9 +2356,121 @@
           }
         }
 
+        // Update Power-Ups
+        for (let i = game.powerups.length - 1; i >= 0; i--) {
+          const pu = game.powerups[i];
+          pu.z += activeSpeed * dt;
+          pu.bob += dt * 4.5;
+          pu.mesh.position.z = pu.z;
+          pu.mesh.position.y = 1.0 + Math.sin(pu.bob) * 0.25;
+          pu.mesh.rotation.y += dt * 2.8;
+
+          if (Math.hypot(k.x - pu.x, pu.z) < 1.4) {
+            if (pu.kind === 'magnet') {
+              game.magnetTimer = 7.5;
+              spawnFloatingText(k.x, 2.1, 0, 'COIN MAGNET!', '#e879f9');
+              flashVignette('rgba(217, 70, 239, 0.35)');
+            } else {
+              game.hasShield = true;
+              spawnFloatingText(k.x, 2.1, 0, 'BUBBLE SHIELD!', '#38bdf8');
+              flashVignette('rgba(56, 189, 248, 0.35)');
+            }
+            spawnSplashParticles(pu.x, 1.0, pu.z, 12, pu.kind === 'magnet' ? 0xe879f9 : 0x38bdf8);
+            playPowerupSound();
+            scene.remove(pu.mesh);
+            game.powerups.splice(i, 1);
+            continue;
+          }
+
+          if (pu.z > DESPAWN_Z) {
+            scene.remove(pu.mesh);
+            game.powerups.splice(i, 1);
+          }
+        }
+
+        // Update Boost Ramps
+        for (let i = game.ramps.length - 1; i >= 0; i--) {
+          const ramp = game.ramps[i];
+          ramp.z += activeSpeed * dt;
+          ramp.mesh.position.z = ramp.z;
+
+          if (!ramp.used && Math.abs(k.x - ramp.x) < 1.45 && Math.abs(ramp.z) < 1.9 && k.y < 0.4) {
+            ramp.used = true;
+            k.vy = 10.5;
+            k.boostTimer = 1.15;
+            const gained = addCoinScore(2);
+            spawnSplashParticles(k.x, 0.4, 0, 14, 0x22d3ee);
+            spawnFloatingText(k.x, 2.4, 0, `AIR BOOST +${gained}🪙`, '#22d3ee');
+            flashVignette('rgba(34, 211, 238, 0.32)');
+            playJumpSound();
+          }
+
+          if (ramp.z > DESPAWN_Z) {
+            scene.remove(ramp.mesh);
+            game.ramps.splice(i, 1);
+          }
+        }
+
+        // Update Bank-Thrown Projectiles
+        for (let i = game.projectiles.length - 1; i >= 0; i--) {
+          const p = game.projectiles[i];
+          if (p.phase === 'telegraph') {
+            p.timer -= dt;
+            const pulse = 1.0 + Math.sin(game.time * 18) * 0.18;
+            p.ring.scale.setScalar(pulse);
+            if (p.timer <= 0) {
+              p.phase = 'flying';
+              p.mesh.visible = true;
+              document.getElementById(p.side < 0 ? 'warnLeft' : 'warnRight').classList.add('hidden');
+            }
+          } else if (p.phase === 'flying') {
+            p.flightT += dt / p.flightDur;
+            const t = Math.min(1, p.flightT);
+            const curX = p.startX + (p.targetX - p.startX) * t;
+            const curZ = p.startZ + (p.targetZ - p.startZ) * t;
+            const arcY = 2.4 * (1 - t) + Math.sin(t * Math.PI) * 5.8 + 0.35;
+            p.mesh.position.set(curX, arcY, curZ);
+            p.mesh.rotation.x += dt * 7;
+            p.mesh.rotation.z += dt * 5;
+            p.ring.scale.setScalar(Math.max(0.2, 1 - t * 0.7));
+
+            if (t >= 1) {
+              p.phase = 'drifting';
+              p.x = p.targetX;
+              p.z = p.targetZ;
+              p.mesh.position.set(p.x, 0.45, p.z);
+              scene.remove(p.ring);
+              p.ring = null;
+              spawnSplashParticles(p.x, 0.4, p.z, 12, 0xe0f2fe);
+              playSplashSound(true);
+            }
+          } else if (p.phase === 'drifting') {
+            p.z += activeSpeed * 0.72 * dt;
+            p.mesh.position.z = p.z;
+            p.mesh.rotation.y += dt * 2.5;
+
+            const dist = Math.hypot(k.x - p.x, p.z);
+            if (!p.hit && dist < 1.25 && k.y < 1.1) {
+              handleObstacleHit(p, `BONK! (${p.type.label})`);
+            } else if (!p.dodged && !p.hit && p.z > 1.2) {
+              p.dodged = true;
+              game.dodged += 1;
+              const gained = addCoinScore(2);
+              spawnFloatingText(k.x, 2.2, 0, `DODGED +${gained}🪙`, '#4ade80');
+              playNearMissSound();
+            }
+
+            if (p.z > DESPAWN_Z) {
+              scene.remove(p.mesh);
+              game.projectiles.splice(i, 1);
+            }
+          }
+        }
+
+        // Update particles
         for (let i = game.particles.length - 1; i >= 0; i--) {
           const p = game.particles[i];
-          p.vy -= 11 * dt;
+          p.vy -= 14 * dt;
           p.mesh.position.x += p.vx * dt;
           p.mesh.position.y += p.vy * dt;
           p.mesh.position.z += p.vz * dt;
@@ -1910,48 +2483,48 @@
           }
         }
 
-        const tmpVec = new THREE.Vector3();
+        // Update 2D projected floating popups
         for (let i = game.floats.length - 1; i >= 0; i--) {
           const f = game.floats[i];
-          f.wy += dt * 1.8;
-          f.life -= dt * 1.15;
-          tmpVec.set(f.wx, f.wy, f.wz).project(camera);
-          const sx = (tmpVec.x * 0.5 + 0.5) * game.width;
-          const sy = (-tmpVec.y * 0.5 + 0.5) * game.height;
-          f.el.style.left = `${sx}px`;
-          f.el.style.top = `${sy}px`;
-          f.el.style.opacity = String(Math.max(0, f.life));
+          f.pos.y += 1.6 * dt;
+          f.life -= dt;
           if (f.life <= 0) {
             f.el.remove();
             game.floats.splice(i, 1);
+            continue;
           }
+          const proj = f.pos.clone().project(camera);
+          const sx = (proj.x * 0.5 + 0.5) * game.width;
+          const sy = (-proj.y * 0.5 + 0.5) * game.height;
+          f.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
+          f.el.style.opacity = Math.max(0, f.life / f.maxLife).toFixed(2);
         }
 
         updateHud();
       }
 
-      /* =========================================================================
-       * 7. RENDERING (Temple Run Chase Camera + Shake + Mouse Orbit Offset)
-       * ========================================================================= */
       function render() {
-        if (!renderer || !scene || !camera) return;
-
         const k = game.kayak;
-        let shakeX = 0;
-        let shakeY = 0;
+        let shakeX = 0, shakeY = 0;
         if (game.shakeTime > 0) {
           shakeX = (Math.random() - 0.5) * game.shakeIntensity;
           shakeY = (Math.random() - 0.5) * game.shakeIntensity;
         }
 
         const baseX = k.x * 0.52 + Math.sin(camControl.yawOffset) * 5.0;
-        const baseY = 4.9 + camControl.pitchOffset * 3.0;
-        const baseZ = 8.4 + (k.boostTimer > 0 ? 0.55 : 0);
+        const baseY = 4.9 + camControl.pitchOffset * 3.0 + k.y * 0.35;
+        const baseZ = 8.4 + (k.boostTimer > 0 ? 0.65 : 0);
+
+        const targetFov = k.boostTimer > 0 ? 69 : 62;
+        if (Math.abs(camera.fov - targetFov) > 0.1) {
+          camera.fov += (targetFov - camera.fov) * 0.12;
+          camera.updateProjectionMatrix();
+        }
 
         camera.position.x += (baseX + shakeX - camera.position.x) * 0.14;
         camera.position.y += (baseY + shakeY - camera.position.y) * 0.14;
         camera.position.z += (baseZ - camera.position.z) * 0.14;
-        camera.lookAt(k.x * 0.3, 0.75, -14);
+        camera.lookAt(k.x * 0.3, 0.75 + k.y * 0.2, -14);
 
         renderer.render(scene, camera);
       }
@@ -1964,19 +2537,37 @@
         const dt = Math.min(0.05, (now - game.lastTime) / 1000);
         game.lastTime = now;
 
+        // Update FPS counter smoothly every 250ms
+        fpsTracker.frames++;
+        if (now - fpsTracker.lastCheck >= 250) {
+          fpsTracker.value = Math.round((fpsTracker.frames * 1000) / (now - fpsTracker.lastCheck));
+          fpsTracker.frames = 0;
+          fpsTracker.lastCheck = now;
+          if (settings.showFps) {
+            const el = document.getElementById('fpsCounter');
+            el.textContent = `${fpsTracker.value} FPS`;
+            el.className = fpsTracker.value >= 50
+              ? 'px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-sm border border-white/10 font-mono text-[11px] font-bold text-emerald-400 tabular-nums w-fit'
+              : fpsTracker.value >= 30
+                ? 'px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-sm border border-white/10 font-mono text-[11px] font-bold text-amber-400 tabular-nums w-fit'
+                : 'px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-sm border border-white/10 font-mono text-[11px] font-bold text-rose-400 tabular-nums w-fit';
+          }
+        }
+
         update(dt);
         render();
         requestAnimationFrame(loop);
       }
 
-      function bindEvents() {
-        window.addEventListener('resize', resizeCanvas);
-
-        // Mouse drag on 3D canvas to adjust camera angle
+      function wireControlsAndModals() {
+        // Mouse camera angle drag on the 3D canvas
         canvas.addEventListener('mousedown', (e) => {
           camControl.dragging = true;
           camControl.lastX = e.clientX;
           camControl.lastY = e.clientY;
+        });
+        window.addEventListener('mouseup', () => {
+          camControl.dragging = false;
         });
         window.addEventListener('mousemove', (e) => {
           if (!camControl.dragging) return;
@@ -1984,65 +2575,63 @@
           const dy = e.clientY - camControl.lastY;
           camControl.lastX = e.clientX;
           camControl.lastY = e.clientY;
-          camControl.yawOffset = Math.max(-0.55, Math.min(0.55, camControl.yawOffset - dx * 0.005));
+          camControl.yawOffset = Math.max(-0.55, Math.min(0.55, camControl.yawOffset - dx * 0.004));
           camControl.pitchOffset = Math.max(-0.45, Math.min(0.65, camControl.pitchOffset + dy * 0.004));
         });
-        window.addEventListener('mouseup', () => {
-          camControl.dragging = false;
-        });
 
-        // Start / Retry / Pause buttons
-        document.getElementById('btnPlay').addEventListener('click', startGame);
-        document.getElementById('btnRetry').addEventListener('click', startGame);
-        document.getElementById('btnResume').addEventListener('click', togglePause);
-        document.getElementById('btnPauseRestart').addEventListener('click', startGame);
-        document.getElementById('btnCenterAction').addEventListener('click', togglePause);
-        document.getElementById('btnUpdate').addEventListener('click', forceAppUpdate);
-
-        // Touch & Mouse paddle buttons
-        const bindPaddleBtn = (id, side) => {
-          const el = document.getElementById(id);
-          el.addEventListener('pointerdown', (e) => {
-            e.preventDefault();
-            triggerPaddle(side);
-          });
-        };
-        bindPaddleBtn('btnLeftPaddle', 'left');
-        bindPaddleBtn('btnRightPaddle', 'right');
-
-        // Keyboard fallback (A/D, ArrowLeft/ArrowRight, Space/Escape)
+        // Keyboard fallback
         window.addEventListener('keydown', (e) => {
-          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-          if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          if (e.target.tagName === 'INPUT') return;
+          if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'l' || e.key === 'L') {
             e.preventDefault();
-            triggerPaddle('left');
-          } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            triggerPaddleStroke('left');
+          } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'r' || e.key === 'R') {
             e.preventDefault();
-            triggerPaddle('right');
-          } else if (e.code === 'Space') {
-            e.preventDefault();
-            if (game.state === 'start' || game.state === 'gameover') startGame();
-            else togglePause();
-          } else if (e.code === 'Escape') {
+            triggerPaddleStroke('right');
+          } else if (e.key === ' ' || e.key === 'Enter') {
+            if (game.state === 'start' || game.state === 'gameover') {
+              e.preventDefault();
+              startGame();
+            }
+          } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
             if (game.state === 'playing' || game.state === 'paused') togglePause();
           }
         });
 
-        // Settings Modal
-        const modalSettings = document.getElementById('modalSettings');
+        // Bottom touch / click paddle buttons
+        const bindPad = (id, side) => {
+          const btn = document.getElementById(id);
+          const fire = (e) => {
+            e.preventDefault();
+            triggerPaddleStroke(side);
+          };
+          btn.addEventListener('touchstart', fire, { passive: false });
+          btn.addEventListener('mousedown', fire);
+        };
+        bindPad('btnPadLeft', 'left');
+        bindPad('btnPadRight', 'right');
+
+        // Start / Restart / Pause buttons
+        document.getElementById('btnStartRun').addEventListener('click', startGame);
+        document.getElementById('btnRestart').addEventListener('click', startGame);
+        document.getElementById('btnPauseRestart').addEventListener('click', startGame);
+        document.getElementById('btnPause').addEventListener('click', togglePause);
+        document.getElementById('btnResume').addEventListener('click', togglePause);
+
+        // Settings modal
         const openSettings = () => {
           if (game.state === 'playing') togglePause();
-          modalSettings.classList.remove('hidden');
+          document.getElementById('modalSettings').classList.remove('hidden');
         };
         document.getElementById('btnSettings').addEventListener('click', openSettings);
         document.getElementById('btnGoSettings').addEventListener('click', openSettings);
-        document.getElementById('btnCloseSettings').addEventListener('click', () => {
-          modalSettings.classList.add('hidden');
+        document.getElementById('closeSettings').addEventListener('click', () => {
+          document.getElementById('modalSettings').classList.add('hidden');
         });
 
         document.querySelectorAll('.setting-opt').forEach((btn) => {
           btn.addEventListener('click', () => {
-            settings[btn.dataset.setting] = btn.dataset.value;
+            settings[btn.dataset.setting] = btn.dataset.val;
             saveSettings();
           });
         });
@@ -2058,71 +2647,66 @@
           if (settings.sound) playCoinSound(2);
         });
 
+        document.getElementById('toggleFps').addEventListener('click', () => {
+          settings.showFps = !settings.showFps;
+          saveSettings();
+        });
+
         document.getElementById('btnResetHighScore').addEventListener('click', () => {
-          highScore = 0;
-          localStorage.setItem(STORAGE_KEYS.highScore, '0');
-          document.getElementById('hudBest').textContent = '0';
+          saveHighScore(0);
           showToast('Best score reset');
         });
 
-        // GAN Cube Modal
-        const modalCube = document.getElementById('modalCube');
+        // GAN Cube modal
         const openCubeModal = () => {
           if (game.state === 'playing') togglePause();
-          modalCube.classList.remove('hidden');
+          document.getElementById('modalCube').classList.remove('hidden');
         };
         document.getElementById('btnCubeModal').addEventListener('click', openCubeModal);
-        document.getElementById('btnStartConnect').addEventListener('click', openCubeModal);
-        document.getElementById('btnCloseCube').addEventListener('click', () => {
-          calibrationStep = 0;
-          document.getElementById('calPrompt').classList.add('hidden');
-          modalCube.classList.add('hidden');
+        document.getElementById('btnStartPair').addEventListener('click', openCubeModal);
+        document.getElementById('closeCube').addEventListener('click', () => {
+          ble.calibratingStep = 0;
+          document.getElementById('modalCube').classList.add('hidden');
         });
 
-        document.getElementById('btnConnectCube').addEventListener('click', connectGanCubeFlow);
-
-        document.getElementById('btnSaveMac').addEventListener('click', () => {
-          const val = document.getElementById('inputMac').value.trim().toUpperCase();
-          localStorage.setItem(STORAGE_KEYS.mac, val);
-          showToast(val ? 'MAC address saved' : 'MAC address cleared');
-        });
+        document.getElementById('btnBleConnect').addEventListener('click', connectGanCubeFlow);
+        document.getElementById('btnBleDisconnect').addEventListener('click', disconnectGanCube);
 
         document.getElementById('btnCalibrate').addEventListener('click', () => {
-          if (!ganConn) {
-            showToast('Pair your GAN cube first!');
+          if (!ble.connected) {
+            showToast('Connect your GAN cube first');
             return;
           }
-          calibrationStep = 1;
-          const prompt = document.getElementById('calPrompt');
-          prompt.textContent = 'Twist your LEFT hand face now...';
-          prompt.classList.remove('hidden');
+          ble.calibratingStep = 1;
+          document.getElementById('calibHint').textContent = 'Twist the layer you want for LEFT paddle...';
+          showToast('Twist LEFT layer on cube');
         });
 
-        document.getElementById('btnPresetLR').addEventListener('click', () => {
-          calibrationStep = 0;
-          document.getElementById('calPrompt').classList.add('hidden');
+        document.getElementById('btnResetMap').addEventListener('click', () => {
+          ble.calibratingStep = 0;
           settings.leftFace = 'L';
           settings.rightFace = 'R';
+          document.getElementById('calibHint').textContent = 'Reset to default L (Left) and R (Right).';
           saveSettings();
-          showToast('Face mapping reset to L / R');
         });
       }
 
       /* =========================================================================
        * 9. BOOTSTRAP ON WINDOW LOAD
        * ========================================================================= */
-      window.onload = function () {
-        injectPwaAssets();
-        loadPersistence();
-        initVersioning();
-        preloadGanLib();
+      window.addEventListener('load', () => {
+        setupVersioningAndPWA();
+        loadSettings();
         initThreeScene();
-        syncSettingsUI();
-        bindEvents();
+        wireControlsAndModals();
         resizeCanvas();
+        renderHearts();
         updateHud();
+        updateBleUI();
+        preloadGanDriver();
+        window.addEventListener('resize', resizeCanvas);
         requestAnimationFrame(loop);
-      };
+      });
     })();
   </script>
 </body>
