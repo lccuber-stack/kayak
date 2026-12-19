@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Kayak" />
   <meta name="theme-color" content="#071526" />
-  <title>Kayak v1.10.0</title>
+  <title>Kayak v1.10.2</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -169,7 +169,7 @@
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
-          <span id="versionTag" class="hidden sm:inline">v1.10.0</span>
+          <span id="versionTag" class="hidden sm:inline">v1.10.2</span>
         </button>
       </div>
     </div>
@@ -575,7 +575,7 @@
         </div>
 
         <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-          <span>Kayak <strong id="settingsVersion" class="text-cyan-400">v1.10.0</strong></span>
+          <span>Kayak <strong id="settingsVersion" class="text-cyan-400">v1.10.2</strong></span>
           <button id="btnResetHighScore" class="text-rose-400 hover:text-rose-300 font-semibold">Reset Player Best</button>
         </div>
       </div>
@@ -651,7 +651,7 @@
       /* =========================================================================
        * 1. VERSIONING, AUTO-UPDATE, SVG ICONS & PWA MANIFEST
        * ========================================================================= */
-      const APP_VERSION = '1.10.0';
+      const APP_VERSION = '1.10.2';
       const PERSIST_KEY = 'kayak_save_v1';
       const LEGACY_KEYS = [
         'kayak_profiles_v1',
@@ -1134,6 +1134,11 @@
             }
           };
           document.getElementById('btnMacCancel').onclick = () => cleanup(null);
+          input.onkeydown = (e) => {
+            if (e.key === 'Enter') document.getElementById('btnMacSave').click();
+            if (e.key === 'Escape') cleanup(null);
+          };
+          setTimeout(() => input.focus(), 20);
         });
       }
 
@@ -1263,70 +1268,80 @@
       let hemiLight, dirLight, rimLight;
       let waterMesh, waterGeo, waterBaseY, waterStreaks = [];
       let sceneryGroup, sceneryChunks = [], trafficCars = [], bgGroup, ambientParticles = null;
-      let kayakGroup, paddlePivot, leftArmPivot, rightArmPivot, shieldBubble, feverAura, shadowRing;
+      let kayakGroup, paddlerGroup, paddlePivot, leftGripNode, rightGripNode, leftArmRig, rightArmRig, shieldBubble, feverAura, shadowRing;
       let splashParticles = [];
+      const _ikUp = new THREE.Vector3(0, 1, 0);
+      const _ikTmpA = new THREE.Vector3();
+      const _ikTmpB = new THREE.Vector3();
+      const _ikTmpC = new THREE.Vector3();
+      const _ikElbow = new THREE.Vector3();
+      const _ikDir = new THREE.Vector3();
+      const _ikBend = new THREE.Vector3();
 
       const camCtrl = { yaw: 0, pitch: 0, dragging: false, lastX: 0, lastY: 0 };
 
       const sharedGeo = {
         rock: new THREE.DodecahedronGeometry(0.95, 0),
-        coin: new THREE.CylinderGeometry(0.55, 0.55, 0.14, 16),
-        log: new THREE.CylinderGeometry(0.42, 0.46, 3.0, 10)
+        log: (() => {
+          const g = new THREE.CylinderGeometry(0.38, 0.42, 3.1, 8);
+          g.rotateZ(Math.PI / 2);
+          return g;
+        })(),
+        coin: (() => {
+          const g = new THREE.CylinderGeometry(0.46, 0.46, 0.14, 16);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })()
       };
-      sharedGeo.coin.rotateX(Math.PI / 2);
-      sharedGeo.log.rotateZ(Math.PI / 2);
-
       const sharedMat = {
-        rock: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, flatShading: true }),
-        log: new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.9, flatShading: true }),
-        coin: new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.55, roughness: 0.25, emissive: 0x78350f, emissiveIntensity: 0.22 }),
-        foam: new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55, depthWrite: false })
+        rock: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9, flatShading: true }),
+        log: new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.85, flatShading: true }),
+        foam: new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false }),
+        coin: new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.28, metalness: 0.55, emissive: 0xb45309, emissiveIntensity: 0.22 })
       };
 
       function initThree() {
         const container = document.getElementById('canvasContainer');
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(BIOMES.alpine.sky);
-        scene.fog = new THREE.Fog(BIOMES.alpine.fog, 42, 138);
 
-        camera = new THREE.PerspectiveCamera(56, container.clientWidth / container.clientHeight, 0.1, 260);
+        camera = new THREE.PerspectiveCamera(56, container.clientWidth / container.clientHeight, 0.1, 240);
         camera.position.set(0, 5.2, 8.2);
-        camera.lookAt(0, 0.6, -12);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 0.96;
+        container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x2f6845, 0.72);
+        hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x2f6845, 0.85);
         scene.add(hemiLight);
 
         dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
         dirLight.position.set(16, 28, 12);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 1024;
-        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.mapSize.set(1024, 1024);
         dirLight.shadow.camera.near = 2;
-        dirLight.shadow.camera.far = 95;
-        dirLight.shadow.camera.left = -22;
-        dirLight.shadow.camera.right = 22;
-        dirLight.shadow.camera.top = 26;
-        dirLight.shadow.camera.bottom = -26;
+        dirLight.shadow.camera.far = 90;
+        dirLight.shadow.camera.left = -18;
+        dirLight.shadow.camera.right = 18;
+        dirLight.shadow.camera.top = 24;
+        dirLight.shadow.camera.bottom = -24;
         scene.add(dirLight);
 
-        rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.2);
-        rimLight.position.set(-16, 12, -24);
+        rimLight = new THREE.DirectionalLight(0x38bdf8, 0.25);
+        rimLight.position.set(-14, 10, -20);
         scene.add(rimLight);
 
-        // Matte-Crisp 3D Water Surface (animated waves, zero harsh glare)
-        waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 1.2, 175, 22, 52);
+        // Matte 3D River Surface (no blinding glare)
+        waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 0.8, 170, 22, 46);
         waterGeo.rotateX(-Math.PI / 2);
-        waterBaseY = new Float32Array(waterGeo.attributes.position.count);
-        for (let i = 0; i < waterBaseY.length; i++) waterBaseY[i] = 0;
+        const pos = waterGeo.attributes.position;
+        waterBaseY = new Float32Array(pos.count);
+        for (let i = 0; i < pos.count; i++) waterBaseY[i] = pos.getY(i);
 
         const waterMat = new THREE.MeshStandardMaterial({
           color: 0x26b4de,
@@ -1335,26 +1350,27 @@
           flatShading: true
         });
         waterMesh = new THREE.Mesh(waterGeo, waterMat);
-        waterMesh.position.set(0, 0, -64);
+        waterMesh.position.set(0, 0.05, -62);
         waterMesh.receiveShadow = true;
         scene.add(waterMesh);
 
-        // Soft Shoreline Foam Strips
+        // Soft White Shore Foam Edges
         const shoreFoamMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.34, depthWrite: false });
         [-1, 1].forEach((side) => {
-          const sf = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 175), shoreFoamMat);
-          sf.rotation.x = -Math.PI / 2;
-          sf.position.set(side * (RIVER_HALF_WIDTH - 0.16), 0.16, -64);
-          scene.add(sf);
+          const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 170), shoreFoamMat);
+          strip.rotation.x = -Math.PI / 2;
+          strip.position.set(side * (RIVER_HALF_WIDTH - 0.15), 0.16, -62);
+          scene.add(strip);
         });
 
-        // Flowing White Water Streaks
-        const streakGeo = new THREE.PlaneGeometry(0.14, 3.4);
+        // Scrolling Current Streaks
+        waterStreaks = [];
+        const streakGeo = new THREE.PlaneGeometry(0.18, 4.2);
         streakGeo.rotateX(-Math.PI / 2);
-        const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.26, depthWrite: false });
+        const streakMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32, depthWrite: false });
         for (let i = 0; i < 24; i++) {
           const st = new THREE.Mesh(streakGeo, streakMat);
-          st.position.set((Math.random() - 0.5) * (RIVER_HALF_WIDTH * 1.75), 0.14, 14 - Math.random() * 145);
+          st.position.set((Math.random() - 0.5) * (RIVER_HALF_WIDTH * 1.75), 0.17, 14 - Math.random() * 140);
           scene.add(st);
           waterStreaks.push(st);
         }
@@ -1401,7 +1417,72 @@
         applyBiome(getSettings().course);
       }
 
-      /* Symmetric Extruded 3D Kayak & Articulated Paddler */
+      /* Symmetric Extruded 3D Kayak & Articulated IK Paddler (v1.5.1-inspired) */
+      function buildArmRig(side, shirtMat, skinMat) {
+        const rig = {
+          side,
+          shoulder: new THREE.Vector3(side * 0.29, 0.44, 0.02),
+          pole: new THREE.Vector3(side * 1.0, -0.42, 0.38).normalize(),
+          L1: 0.30,
+          L2: 0.31,
+          shoulderJoint: new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), shirtMat),
+          upper: new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 1, 10), shirtMat),
+          elbowJoint: new THREE.Mesh(new THREE.SphereGeometry(0.074, 10, 10), shirtMat),
+          fore: new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.058, 1, 10), shirtMat),
+          hand: new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), skinMat)
+        };
+        rig.shoulderJoint.position.copy(rig.shoulder);
+        rig.upper.castShadow = true;
+        rig.fore.castShadow = true;
+        return rig;
+      }
+
+      function solveArmRig(rig, targetLocal) {
+        _ikTmpA.copy(targetLocal).sub(rig.shoulder);
+        const maxLen = rig.L1 + rig.L2 - 0.012;
+        const dist = Math.max(0.08, Math.min(maxLen, _ikTmpA.length()));
+        _ikDir.copy(_ikTmpA).normalize();
+
+        const a = (rig.L1 * rig.L1 - rig.L2 * rig.L2 + dist * dist) / (2 * dist);
+        const h = Math.sqrt(Math.max(0, rig.L1 * rig.L1 - a * a));
+
+        _ikBend.copy(rig.pole).addScaledVector(_ikDir, -rig.pole.dot(_ikDir));
+        if (_ikBend.lengthSq() < 0.0001) _ikBend.set(rig.side, -0.5, 0.2);
+        _ikBend.normalize();
+
+        _ikElbow.copy(rig.shoulder).addScaledVector(_ikDir, a).addScaledVector(_ikBend, h);
+        rig.elbowJoint.position.copy(_ikElbow);
+        rig.hand.position.copy(targetLocal);
+
+        // Upper arm: shoulder -> elbow
+        _ikTmpB.copy(_ikElbow).sub(rig.shoulder);
+        const uLen = Math.max(0.05, _ikTmpB.length());
+        rig.upper.position.copy(rig.shoulder).addScaledVector(_ikTmpB, 0.5);
+        rig.upper.scale.set(1, uLen, 1);
+        rig.upper.quaternion.setFromUnitVectors(_ikUp, _ikTmpB.normalize());
+
+        // Forearm: elbow -> hand
+        _ikTmpC.copy(targetLocal).sub(_ikElbow);
+        const fLen = Math.max(0.05, _ikTmpC.length());
+        rig.fore.position.copy(_ikElbow).addScaledVector(_ikTmpC, 0.5);
+        rig.fore.scale.set(1, fLen, 1);
+        rig.fore.quaternion.setFromUnitVectors(_ikUp, _ikTmpC.normalize());
+      }
+
+      function updatePaddlerArmsIK() {
+        if (!paddlerGroup || !paddlePivot || !leftGripNode || !rightGripNode || !leftArmRig || !rightArmRig) return;
+        paddlerGroup.updateMatrixWorld(true);
+        const invMat = new THREE.Matrix4().copy(paddlerGroup.matrixWorld).invert();
+
+        const leftTarget = new THREE.Vector3();
+        leftGripNode.getWorldPosition(leftTarget).applyMatrix4(invMat);
+        solveArmRig(leftArmRig, leftTarget);
+
+        const rightTarget = new THREE.Vector3();
+        rightGripNode.getWorldPosition(rightTarget).applyMatrix4(invMat);
+        solveArmRig(rightArmRig, rightTarget);
+      }
+
       function rebuildKayakMesh() {
         if (kayakGroup) scene.remove(kayakGroup);
         const p = getActiveProfile();
@@ -1489,95 +1570,94 @@
           kayakGroup.add(sw);
         });
 
-        // Detailed Paddler
-        const paddler = new THREE.Group();
-        paddler.position.set(0, 0.54, 0.04);
+        // Structured Athletic Paddler (v1.5.1 style)
+        paddlerGroup = new THREE.Group();
+        paddlerGroup.position.set(0, 0.52, 0.05);
 
-        const shirtMat = new THREE.MeshStandardMaterial({ color: pSkin.shirt, roughness: 0.7 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: pSkin.shirt, roughness: 0.65 });
         const vestMat = new THREE.MeshStandardMaterial({ color: pSkin.vest, roughness: 0.55 });
-        const strapMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+        const strapMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
         const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 });
 
-        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.22, 0.54, 12), shirtMat);
-        torso.position.y = 0.27;
+        // Lower hip/seat block + structured jacket torso
+        const hips = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.28), strapMat);
+        hips.position.y = 0.07;
+        paddlerGroup.add(hips);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.28), shirtMat);
+        torso.position.y = 0.33;
         torso.castShadow = true;
-        paddler.add(torso);
+        paddlerGroup.add(torso);
 
-        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.42, 0.36), vestMat);
-        vest.position.y = 0.29;
+        // Life vest + shoulder straps + horizontal buckle straps
+        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.39, 0.33), vestMat);
+        vest.position.y = 0.30;
         vest.castShadow = true;
-        paddler.add(vest);
+        paddlerGroup.add(vest);
 
-        // Vest straps
-        [0.19, 0.32].forEach((sy) => {
-          const st = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.045, 0.38), strapMat);
-          st.position.y = sy;
-          paddler.add(st);
+        [-0.15, 0.15].forEach((sx) => {
+          const vStrap = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.43, 0.345), strapMat);
+          vStrap.position.set(sx, 0.33, 0);
+          paddlerGroup.add(vStrap);
+        });
+        [0.19, 0.31].forEach((sy) => {
+          const hStrap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.042, 0.35), strapMat);
+          hStrap.position.y = sy;
+          paddlerGroup.add(hStrap);
         });
 
-        // Head & Headwear
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), skinMat);
-        head.position.y = 0.73;
+        // Neck & Head
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.12, 10), skinMat);
+        neck.position.y = 0.58;
+        paddlerGroup.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.205, 14, 12), skinMat);
+        head.position.y = 0.74;
         head.castShadow = true;
-        paddler.add(head);
+        paddlerGroup.add(head);
 
         const hatMat = new THREE.MeshStandardMaterial({ color: pSkin.hatCol, roughness: 0.6 });
         if (pSkin.hatType === 'sunhat') {
           const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.04, 14), hatMat);
-          brim.position.y = 0.84;
+          brim.position.y = 0.85;
           const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.16, 12), hatMat);
-          crown.position.y = 0.92;
-          paddler.add(brim, crown);
+          crown.position.y = 0.93;
+          paddlerGroup.add(brim, crown);
         } else if (pSkin.hatType === 'helmet') {
-          const helm = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), hatMat);
-          helm.position.y = 0.74;
+          const helm = new THREE.Mesh(new THREE.SphereGeometry(0.235, 14, 12), hatMat);
+          helm.position.y = 0.75;
           const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.2 }));
-          visor.position.set(0, 0.75, -0.16);
-          paddler.add(helm, visor);
+          visor.position.set(0, 0.76, -0.16);
+          paddlerGroup.add(helm, visor);
         } else if (pSkin.hatType === 'kabuto') {
-          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hatMat);
-          dome.position.y = 0.75;
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.225, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hatMat);
+          dome.position.y = 0.76;
           const crest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.04), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6 }));
-          crest.position.set(0, 0.94, -0.14);
-          paddler.add(dome, crest);
+          crest.position.set(0, 0.95, -0.14);
+          paddlerGroup.add(dome, crest);
         } else {
-          // Cap or Visor
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hatMat);
-          cap.position.y = 0.75;
-          const bill = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.18), hatMat);
-          bill.position.set(0, 0.8, -0.2);
-          paddler.add(cap, bill);
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.215, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hatMat);
+          cap.position.y = 0.76;
+          const bill = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.18), hatMat);
+          bill.position.set(0, 0.81, -0.2);
+          paddlerGroup.add(cap, bill);
         }
 
-        // Articulated Arms
-        function makeArm(side) {
-          const pivot = new THREE.Group();
-          pivot.position.set(side * 0.29, 0.45, -0.02);
-          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.34, 8), shirtMat);
-          upper.rotation.z = side * 0.85;
-          upper.position.set(side * 0.14, -0.06, -0.06);
-          const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.32, 8), shirtMat);
-          fore.rotation.z = side * 1.15;
-          fore.rotation.y = side * 0.4;
-          fore.position.set(side * 0.36, -0.06, -0.18);
-          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), skinMat);
-          hand.position.set(side * 0.5, -0.04, -0.26);
-          pivot.add(upper, fore, hand);
-          return pivot;
-        }
-        leftArmPivot = makeArm(-1);
-        rightArmPivot = makeArm(1);
-        paddler.add(leftArmPivot, rightArmPivot);
-
-        // Tapered Paddle
+        // Tapered Paddle with Exact Grip Nodes for IK Hands
         paddlePivot = new THREE.Group();
-        paddlePivot.position.set(0, 0.43, -0.28);
+        paddlePivot.position.set(0, 0.44, -0.34);
         const shaft = new THREE.Mesh(
           new THREE.CylinderGeometry(0.032, 0.032, 2.55, 8),
           new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.35 })
         );
         shaft.rotation.z = Math.PI / 2;
         paddlePivot.add(shaft);
+
+        leftGripNode = new THREE.Object3D();
+        leftGripNode.position.set(-0.48, 0, 0);
+        rightGripNode = new THREE.Object3D();
+        rightGripNode.position.set(0.48, 0, 0);
+        paddlePivot.add(leftGripNode, rightGripNode);
 
         const bladeMat = new THREE.MeshStandardMaterial({ color: kSkin.paddle, roughness: 0.35 });
         const bladeShape = new THREE.Shape();
@@ -1594,9 +1674,16 @@
         bladeL.rotation.y = Math.PI;
         bladeL.position.set(-1.18, 0, 0.015);
         paddlePivot.add(bladeR, bladeL);
-        paddler.add(paddlePivot);
+        paddlerGroup.add(paddlePivot);
 
-        kayakGroup.add(paddler);
+        // 2-Bone IK Arm Rigs
+        leftArmRig = buildArmRig(-1, shirtMat, skinMat);
+        rightArmRig = buildArmRig(1, shirtMat, skinMat);
+        [leftArmRig, rightArmRig].forEach((rig) => {
+          paddlerGroup.add(rig.shoulderJoint, rig.upper, rig.elbowJoint, rig.fore, rig.hand);
+        });
+
+        kayakGroup.add(paddlerGroup);
 
         // Bubble Shield
         shieldBubble = new THREE.Mesh(
@@ -1617,7 +1704,9 @@
         feverAura.visible = false;
         kayakGroup.add(feverAura);
 
+        if (game && game.state === 'gameover') kayakGroup.position.x = game.x;
         scene.add(kayakGroup);
+        updatePaddlerArmsIK();
       }
 
       /* Detailed World Prop Builders */
@@ -2067,21 +2156,26 @@
         trafficCars = [];
         for (let i = 0; i < 13; i++) {
           const chunk = buildSceneryChunk(b.id, i);
-          chunk.position.z = 16 - i * 12;
+          chunk.position.z = 12 - i * 12;
           sceneryGroup.add(chunk);
           sceneryChunks.push(chunk);
         }
 
-        // Smooth Full-Length City Traffic (Zero Chunk Popping)
+        // Smooth Full-Length City Traffic (Uniform Lane Speed & Even Spacing - Zero Collisions)
         if (b.id === 'city') {
           const carColors = [0xef4444, 0x38bdf8, 0xfacc15, 0x10b981, 0xf97316, 0xe2e8f0];
+          const carsPerLane = 8;
+          const laneSpan = 160;
+          const spacing = laneSpan / carsPerLane;
           [-1, 1].forEach((side) => {
             const carDir = side > 0 ? 1 : -1;
-            for (let i = 0; i < 8; i++) {
+            const laneSpeed = side > 0 ? 14.5 : 12.5;
+            for (let i = 0; i < carsPerLane; i++) {
               const car = createDetailedCar(carColors[(i + (side > 0 ? 2 : 0)) % carColors.length], carDir);
-              car.position.set(side * (RIVER_HALF_WIDTH + 4.0), 1.82, 20 - i * 19 - Math.random() * 4);
+              car.position.set(side * (RIVER_HALF_WIDTH + 4.0), 1.82, 24 - i * spacing);
               car.userData.dir = carDir;
-              car.userData.speed = 11 + Math.random() * 5;
+              car.userData.speed = laneSpeed;
+              car.userData.laneSpan = laneSpan;
               sceneryGroup.add(car);
               trafficCars.push(car);
             }
@@ -2551,18 +2645,32 @@
 
       function returnToMenu() {
         game.state = 'menu';
+        game.hasShield = false;
+        game.magnetTimer = 0;
+        game.x2Timer = 0;
+        game.feverStreak = 0;
+        game.feverTimer = 0;
+        game.x = 0;
+        game.y = 0;
         clearDynamicObjects();
         if (kayakGroup) kayakGroup.visible = true;
+        if (shieldBubble) shieldBubble.visible = false;
+        if (feverAura) feverAura.visible = false;
+        if (shadowRing) { shadowRing.position.x = 0; shadowRing.scale.setScalar(1); }
         document.getElementById('overlayPause').classList.add('hidden');
         document.getElementById('runSummaryPanel').classList.add('hidden');
         document.getElementById('btnStartRun').textContent = 'START RUN';
         document.getElementById('overlayStart').classList.remove('hidden');
+        updateFeverUi();
+        updatePowerupHud();
         syncUiFromProfile();
       }
 
       function triggerGameOver() {
         game.state = 'gameover';
         camCtrl.dragging = false;
+        document.getElementById('warnLeft').classList.add('hidden');
+        document.getElementById('warnRight').classList.add('hidden');
         if (kayakGroup) kayakGroup.visible = true;
         const finalScore = Math.floor(game.score);
         const isNewBest = savePlayerRunStats(finalScore, game.distance);
@@ -2595,6 +2703,9 @@
       }
 
       function updateGame(dt, elapsed) {
+        // Freeze world cleanly while paused
+        if (game.state === 'paused') return;
+
         const b = BIOMES[getSettings().course] || BIOMES.alpine;
         const diff = getDiffCfg();
         const activeSpeed = game.state === 'playing' ? (game.speed + game.boostSpeed) : 10;
@@ -2602,9 +2713,10 @@
         // Animate 3D Water Waves
         const pos = waterGeo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
-          const vx = pos.getX(i);
-          const vz = pos.getZ(i);
-          pos.setY(i, Math.sin(vx * 0.7 + elapsed * 3.0) * 0.08 + Math.cos(vz * 0.25 + elapsed * 4.5) * 0.09);
+          const wx = pos.getX(i);
+          const wz = pos.getZ(i);
+          const wave = Math.sin(wx * 0.65 + elapsed * 2.8) * 0.08 + Math.cos(wz * 0.25 + elapsed * 4.2) * 0.09;
+          pos.setY(i, waterBaseY[i] + wave);
         }
         pos.needsUpdate = true;
         waterGeo.computeVertexNormals();
@@ -2633,11 +2745,12 @@
           }
         }
 
-        // Smooth Full-Length City Traffic
+        // Smooth Full-Length City Traffic (Exact Loop Wrap - Cars Never Collide)
         for (const car of trafficCars) {
+          const span = car.userData.laneSpan || 160;
           car.position.z += (activeSpeed + car.userData.dir * car.userData.speed) * dt;
-          if (car.position.z > 24) car.position.z = -132 - Math.random() * 12;
-          if (car.position.z < -140) car.position.z = 22;
+          while (car.position.z > 24) car.position.z -= span;
+          while (car.position.z < 24 - span) car.position.z += span;
         }
 
         // Ambient particles drift
@@ -2657,9 +2770,17 @@
 
         if (game.state !== 'playing') {
           if (kayakGroup) {
-            kayakGroup.position.set(0, Math.sin(elapsed * 2.4) * 0.08, 0);
+            const idleX = game.state === 'gameover' ? game.x : 0;
+            kayakGroup.position.set(idleX, Math.sin(elapsed * 2.4) * 0.08, 0);
             kayakGroup.rotation.set(0, 0, Math.sin(elapsed * 1.8) * 0.04);
+            if (paddlerGroup) paddlerGroup.rotation.set(0, 0, 0);
+            if (paddlePivot) {
+              paddlePivot.rotation.set(0, 0, Math.sin(elapsed * 1.6) * 0.05);
+              paddlePivot.position.set(0, 0.44, -0.34);
+            }
+            updatePaddlerArmsIK();
           }
+          if (shadowRing) shadowRing.position.x = game.state === 'gameover' ? game.x : 0;
           updateCamera(dt);
           return;
         }
@@ -2711,12 +2832,11 @@
           if (game.y <= 0) {
             game.y = 0;
             game.vy = 0;
-            playSplash(true);
-            spawnWaterSplash(game.x, 0, 0, 12, 1.4);
+            spawnWaterSplash(game.x, 0, 0, 8, 1.1);
           }
         }
 
-        // Kayak & Articulated Paddle Animation
+        // Kayak & Articulated IK Paddle Animation
         if (kayakGroup) {
           kayakGroup.position.set(game.x, game.y + Math.sin(elapsed * 5) * 0.04, 0);
           kayakGroup.rotation.y = game.yaw;
@@ -2724,19 +2844,27 @@
           kayakGroup.rotation.x = game.y > 0 ? Math.min(0.32, game.vy * 0.025) : 0;
           kayakGroup.visible = game.invulnTimer > 0 ? (Math.floor(elapsed * 18) % 2 === 0) : true;
 
+          const damp = Math.pow(0.0015, dt);
           if (game.paddleAnim > 0) {
-            game.paddleAnim = Math.max(0, game.paddleAnim - dt * 3.8);
+            game.paddleAnim = Math.max(0, game.paddleAnim - dt * 3.6);
             const swing = Math.sin(game.paddleAnim * Math.PI);
-            paddlePivot.rotation.z = game.paddleDir * swing * 0.55;
-            paddlePivot.rotation.y = game.paddleDir * swing * 0.35;
-            leftArmPivot.rotation.x = -game.paddleDir * swing * 0.35;
-            rightArmPivot.rotation.x = game.paddleDir * swing * 0.35;
+            paddlePivot.rotation.z = game.paddleDir * swing * 0.46;
+            paddlePivot.rotation.y = game.paddleDir * swing * 0.34;
+            paddlePivot.position.z = -0.34 + swing * 0.06;
+            if (paddlerGroup) {
+              paddlerGroup.rotation.y = game.paddleDir * swing * 0.22;
+              paddlerGroup.rotation.z = -game.paddleDir * swing * 0.08;
+            }
           } else {
-            paddlePivot.rotation.z *= 0.85;
-            paddlePivot.rotation.y *= 0.85;
-            leftArmPivot.rotation.x *= 0.85;
-            rightArmPivot.rotation.x *= 0.85;
+            paddlePivot.rotation.z *= damp;
+            paddlePivot.rotation.y *= damp;
+            paddlePivot.position.z += (-0.34 - paddlePivot.position.z) * Math.min(1, dt * 10);
+            if (paddlerGroup) {
+              paddlerGroup.rotation.y *= damp;
+              paddlerGroup.rotation.z += (-game.vx * 0.012 - paddlerGroup.rotation.z) * Math.min(1, dt * 8);
+            }
           }
+          updatePaddlerArmsIK();
 
           feverAura.visible = game.feverTimer > 0;
           if (feverAura.visible) feverAura.rotation.z += dt * 3.5;
@@ -2909,9 +3037,14 @@
        * ========================================================================= */
       let activeShopTab = 'worlds';
       let activeRankTab = 'normal';
+      let lastPowerupHtml = '';
 
       function renderHearts() {
         const el = document.getElementById('hudHearts');
+        if (game.state === 'menu') {
+          game.maxHp = getSettings().crash === 'hardcore' ? 1 : 3;
+          game.hp = game.maxHp;
+        }
         let html = '';
         for (let i = 0; i < game.maxHp; i++) {
           html += i < game.hp ? SVG_ICONS.heartFull : SVG_ICONS.heartEmpty;
@@ -2949,108 +3082,120 @@
         if (game.x2Timer > 0) {
           html += `<div class="px-2 py-1 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold flex items-center gap-1">${SVG_ICONS.bolt}<span>2x ${Math.ceil(game.x2Timer)}s</span></div>`;
         }
-        wrap.innerHTML = html;
-      }
-
-      function renderStartBiomeGrid() {
-        const p = getActiveProfile();
-        const grid = document.getElementById('startBiomeGrid');
-        grid.innerHTML = '';
-        Object.values(BIOMES).forEach((b) => {
-          const unlocked = p.unlockedCourses.includes(b.id);
-          const selected = p.settings.course === b.id;
-          const btn = document.createElement('button');
-          btn.className = `arcade-btn py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-            selected
-              ? 'bg-cyan-500/20 border-cyan-400 text-white'
-              : unlocked
-                ? 'bg-slate-900/90 border-white/10 text-slate-300 hover:border-white/25'
-                : 'bg-slate-950/70 border-white/5 text-slate-500'
-          }`;
-          btn.innerHTML = `<span class="${selected ? 'text-cyan-400' : unlocked ? 'text-slate-300' : 'text-slate-600'}">${unlocked ? SVG_ICONS.worlds[b.id] : SVG_ICONS.lock}</span><span class="truncate max-w-full">${b.name}</span>`;
-          btn.onclick = () => {
-            if (!unlocked) {
-              openShop('worlds');
-              return;
-            }
-            p.settings.course = b.id;
-            saveStoreNow();
-            applyBiome(b.id);
-            syncUiFromProfile();
-          };
-          grid.appendChild(btn);
-        });
+        if (html !== lastPowerupHtml) {
+          lastPowerupHtml = html;
+          wrap.innerHTML = html;
+        }
       }
 
       function syncUiFromProfile() {
         const p = getActiveProfile();
         const s = p.settings;
         const diff = getDiffCfg();
+        const bestForDiff = (p.bestByDiff && p.bestByDiff[diff.id]) || 0;
 
         document.getElementById('hudProfileName').textContent = p.name;
         document.getElementById('startProfileName').textContent = p.name;
         document.getElementById('settingsProfileName').textContent = p.name;
+        document.getElementById('hudBest').textContent = bestForDiff;
         document.getElementById('hudWallet').textContent = p.wallet;
         document.getElementById('startWallet').textContent = p.wallet;
         document.getElementById('shopWallet').textContent = p.wallet;
-        document.getElementById('hudBest').textContent = (p.bestByDiff && p.bestByDiff[diff.id]) || 0;
+        document.getElementById('bleMapLabel').textContent = `Left: ${s.leftFace} · Right: ${s.rightFace}`;
 
-        document.getElementById('startDiffHint').textContent = diff.hint;
         document.getElementById('badgeDifficulty').textContent = `Mode: ${diff.label}`;
         document.getElementById('badgeSteering').textContent = `Steering: ${s.steering === 'arcade' ? 'Arcade' : 'Realistic'}`;
-        document.getElementById('badgeCrash').textContent = s.crash === 'hardcore' ? 'Hull: Hardcore (2x)' : 'Hull: 3 HP';
-        document.getElementById('bleMapLabel').textContent = `Left: ${s.leftFace} · Right: ${s.rightFace}`;
+        document.getElementById('badgeCrash').textContent = `Hull: ${s.crash === 'hardcore' ? '1 HP (2x)' : '3 HP'}`;
+        document.getElementById('startDiffHint').textContent = diff.hint;
+
         document.getElementById('fpsBadge').classList.toggle('hidden', !s.showFps);
 
-        // Next World Unlock Progress Hint
-        const nextLocked = Object.values(BIOMES).filter((b) => !p.unlockedCourses.includes(b.id)).sort((a, b) => a.price - b.price)[0];
+        // Next Unlock Hint
+        const lockedWorlds = Object.values(BIOMES).filter((b) => b.price > 0 && !p.unlockedCourses.includes(b.id)).sort((a, b) => a.price - b.price);
         const hintEl = document.getElementById('nextUnlockHint');
-        if (!nextLocked) hintEl.textContent = 'All 10 worlds unlocked';
-        else if (p.wallet >= nextLocked.price) hintEl.textContent = `Unlock ${nextLocked.name} in Shop!`;
-        else hintEl.textContent = `${nextLocked.price - p.wallet} coins to ${nextLocked.name}`;
+        if (lockedWorlds.length > 0) {
+          const next = lockedWorlds[0];
+          const need = Math.max(0, next.price - p.wallet);
+          hintEl.textContent = need === 0 ? `Ready to unlock ${next.name}!` : `${need} more for ${next.name}`;
+        } else {
+          hintEl.textContent = 'All 10 worlds unlocked!';
+        }
 
-        // Difficulty buttons
-        document.querySelectorAll('.diff-opt').forEach((btn) => {
-          const active = btn.dataset.diff === s.difficulty;
-          btn.className = `diff-opt arcade-btn py-1.5 px-2 rounded-xl border text-center transition ${
-            active ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900 border-white/10 text-slate-400 hover:text-slate-200'
+        // World Selector Grid
+        const grid = document.getElementById('startBiomeGrid');
+        grid.innerHTML = '';
+        Object.values(BIOMES).forEach((b) => {
+          const unlocked = p.unlockedCourses.includes(b.id);
+          const selected = s.course === b.id;
+          const btn = document.createElement('button');
+          btn.className = `arcade-btn py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            selected
+              ? 'bg-cyan-400/20 border-cyan-400 text-white'
+              : unlocked
+                ? 'bg-slate-900 hover:bg-slate-800 border-white/10 text-slate-300'
+                : 'bg-slate-950/70 border-white/5 text-slate-500'
           }`;
+          btn.innerHTML = `
+            <span class="${selected ? 'text-cyan-400' : unlocked ? 'text-slate-300' : 'text-slate-600'}">${unlocked ? SVG_ICONS.worlds[b.id] : SVG_ICONS.lock}</span>
+            <span class="truncate w-full text-center">${b.name}</span>
+          `;
+          btn.onclick = () => {
+            if (!unlocked) {
+              activeShopTab = 'worlds';
+              openShop();
+              return;
+            }
+            s.course = b.id;
+            saveStoreNow();
+            if (scene) applyBiome(b.id);
+            syncUiFromProfile();
+          };
+          grid.appendChild(btn);
         });
 
-        // Settings buttons
-        const setOpt = (id, active) => {
-          document.getElementById(id).className = `arcade-btn p-2.5 rounded-xl border text-left ${
-            active ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900 border-white/10 text-slate-400'
-          }`;
+        // Equipped Per-Run Boosts Strip
+        const strip = document.getElementById('startBoostStrip');
+        const activeBoostBadges = [];
+        if (p.boosts.shield > 0) activeBoostBadges.push(`<span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 inline-flex items-center gap-1">${SVG_ICONS.shield} Shield x${p.boosts.shield}</span>`);
+        if (p.boosts.magnet > 0) activeBoostBadges.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-300 inline-flex items-center gap-1">${SVG_ICONS.magnet} Magnet x${p.boosts.magnet}</span>`);
+        if (p.boosts.x2 > 0) activeBoostBadges.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 inline-flex items-center gap-1">${SVG_ICONS.bolt} 2x 30s x${p.boosts.x2}</span>`);
+        strip.innerHTML = activeBoostBadges.join('');
+        strip.classList.toggle('hidden', activeBoostBadges.length === 0);
+
+        // Difficulty Buttons (Start + Settings)
+        document.querySelectorAll('.diff-opt').forEach((btn) => {
+          const on = btn.dataset.diff === s.difficulty;
+          btn.classList.toggle('bg-cyan-400/20', on);
+          btn.classList.toggle('border-cyan-400', on);
+          btn.classList.toggle('text-white', on);
+          btn.classList.toggle('bg-slate-900', !on);
+          btn.classList.toggle('border-white/10', !on);
+          btn.classList.toggle('text-slate-400', !on);
+        });
+
+        // Settings Buttons
+        const setOpt = (id, on) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.className = `arcade-btn p-2.5 rounded-xl border text-left ${on ? 'bg-cyan-400/20 border-cyan-400 text-white' : 'bg-slate-900 border-white/10 text-slate-400'}`;
         };
         setOpt('optSteerArcade', s.steering === 'arcade');
         setOpt('optSteerReal', s.steering === 'realistic');
         setOpt('optCrash3', s.crash === '3hp');
         setOpt('optCrashHard', s.crash === 'hardcore');
 
-        const setLbl = (id, on) => {
+        const setToggle = (id, on) => {
           const el = document.getElementById(id);
+          if (!el) return;
           el.textContent = on ? 'ON' : 'OFF';
           el.className = `font-mono font-bold ${on ? 'text-emerald-400' : 'text-slate-500'}`;
         };
-        setLbl('lblInvert', s.invert);
-        setLbl('lblSound', s.sound);
-        setLbl('lblFps', s.showFps);
-
-        // Armed boosts preview strip
-        const strip = document.getElementById('startBoostStrip');
-        const armed = [];
-        if (p.boosts.shield > 0) armed.push(`<span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-bold inline-flex items-center gap-1">${SVG_ICONS.shield} Shield Armed</span>`);
-        if (p.boosts.magnet > 0) armed.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 font-bold inline-flex items-center gap-1">${SVG_ICONS.magnet} Magnet Armed</span>`);
-        if (p.boosts.x2 > 0) armed.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 font-bold inline-flex items-center gap-1">${SVG_ICONS.bolt} 2x 30s Armed</span>`);
-        strip.innerHTML = armed.join('');
-        strip.classList.toggle('hidden', armed.length === 0);
-
-        renderStartBiomeGrid();
+        setToggle('lblInvert', s.invert);
+        setToggle('lblSound', s.sound);
+        setToggle('lblFps', s.showFps);
       }
 
-      function openShop(tab = null) {
-        if (tab) activeShopTab = tab;
+      function openShop() {
         renderShop();
         document.getElementById('modalShop').classList.remove('hidden');
       }
@@ -3060,133 +3205,190 @@
         document.getElementById('shopWallet').textContent = p.wallet;
 
         document.querySelectorAll('.shop-tab').forEach((btn) => {
-          const active = btn.dataset.shopTab === activeShopTab;
+          const on = btn.dataset.shopTab === activeShopTab;
           btn.className = `shop-tab arcade-btn py-2 rounded-xl text-xs font-extrabold border ${
-            active ? 'bg-amber-400 border-amber-300 text-slate-950' : 'bg-slate-900 border-white/10 text-slate-300 hover:bg-slate-800'
+            on ? 'bg-amber-400 border-amber-300 text-slate-950' : 'bg-slate-900 border-white/10 text-slate-300 hover:bg-slate-800'
           }`;
         });
 
-        const wrap = document.getElementById('shopContent');
-        wrap.innerHTML = '';
+        const container = document.getElementById('shopContent');
+        container.innerHTML = '';
 
         if (activeShopTab === 'worlds') {
           Object.values(BIOMES).forEach((b) => {
             const unlocked = p.unlockedCourses.includes(b.id);
             const equipped = p.settings.course === b.id;
             const row = document.createElement('div');
-            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${equipped ? 'bg-cyan-500/15 border-cyan-400/50' : 'bg-slate-900/90 border-white/10'}`;
+            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${equipped ? 'bg-cyan-500/15 border-cyan-400/50' : 'bg-slate-900 border-white/10'}`;
             row.innerHTML = `
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">${SVG_ICONS.worlds[b.id]}</div>
+                <div class="w-9 h-9 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center text-cyan-400 shrink-0">${SVG_ICONS.worlds[b.id]}</div>
                 <div class="min-w-0">
-                  <div class="text-sm font-extrabold text-white truncate">${b.name}</div>
+                  <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                    <span>${b.name}</span>
+                    ${b.price > 0 ? '<span class="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 text-[9px] font-bold">SHOP</span>' : ''}
+                  </div>
                   <div class="text-[11px] text-slate-400 truncate">${b.desc}</div>
                 </div>
               </div>
-              <button class="shop-act arcade-btn px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ${
-                equipped ? 'bg-cyan-500/20 text-cyan-300' : unlocked ? 'bg-slate-800 hover:bg-slate-700 text-white' : p.wallet >= b.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
-              }">${equipped ? 'EQUIPPED' : unlocked ? 'SELECT' : `${b.price} ${SVG_ICONS.coin}`}</button>
+              <button class="shop-act arcade-btn h-8 px-3 rounded-lg text-xs font-extrabold shrink-0 flex items-center gap-1 ${
+                equipped ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/40'
+                : unlocked ? 'bg-slate-800 hover:bg-slate-700 text-white border border-white/10'
+                : p.wallet >= b.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                : 'bg-slate-800/70 text-slate-500 border border-white/5'
+              }">
+                ${equipped ? 'EQUIPPED' : unlocked ? 'SELECT' : `${SVG_ICONS.lock} <span>${b.price}</span> ${SVG_ICONS.coin}`}
+              </button>
             `;
             row.querySelector('.shop-act').onclick = () => {
               if (unlocked) {
                 p.settings.course = b.id;
+                saveStoreNow();
                 applyBiome(b.id);
+                syncUiFromProfile();
+                renderShop();
               } else if (p.wallet >= b.price) {
                 p.wallet -= b.price;
                 p.unlockedCourses.push(b.id);
                 p.settings.course = b.id;
+                saveStoreNow();
                 applyBiome(b.id);
-                playCoinSound(5);
+                syncUiFromProfile();
+                renderShop();
+                playTone(880, 0.2, 'triangle', 0.14, 1320);
                 showToast(`Unlocked ${b.name}!`);
               } else {
                 showToast(`Need ${b.price - p.wallet} more coins`);
-                return;
               }
-              saveStoreNow();
-              syncUiFromProfile();
-              renderShop();
             };
-            wrap.appendChild(row);
+            container.appendChild(row);
           });
-        } else if (activeShopTab === 'kayaks' || activeShopTab === 'paddlers') {
-          const isKayak = activeShopTab === 'kayaks';
-          const list = isKayak ? KAYAK_SKINS : PADDLER_SKINS;
-          const ownedList = isKayak ? p.unlockedKayaks : p.unlockedPaddlers;
-          const eqId = isKayak ? p.equippedKayak : p.equippedPaddler;
-
-          list.forEach((item) => {
-            const owned = ownedList.includes(item.id);
-            const equipped = eqId === item.id;
+        } else if (activeShopTab === 'kayaks') {
+          KAYAK_SKINS.forEach((sk) => {
+            const unlocked = p.unlockedKayaks.includes(sk.id);
+            const equipped = p.equippedKayak === sk.id;
             const row = document.createElement('div');
-            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${equipped ? 'bg-cyan-500/15 border-cyan-400/50' : 'bg-slate-900/90 border-white/10'}`;
+            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${equipped ? 'bg-cyan-500/15 border-cyan-400/50' : 'bg-slate-900 border-white/10'}`;
             row.innerHTML = `
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl border border-white/15 shrink-0" style="background:${item.swatch}"></div>
+                <div class="w-9 h-9 rounded-xl border border-white/20 shrink-0" style="background:${sk.swatch}"></div>
                 <div class="min-w-0">
-                  <div class="text-sm font-extrabold text-white truncate">${item.name}</div>
-                  <div class="text-[11px] text-slate-400 truncate">${item.desc}</div>
+                  <div class="text-xs font-extrabold text-white">${sk.name}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${sk.desc}</div>
                 </div>
               </div>
-              <button class="shop-act arcade-btn px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ${
-                equipped ? 'bg-cyan-500/20 text-cyan-300' : owned ? 'bg-slate-800 hover:bg-slate-700 text-white' : p.wallet >= item.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
-              }">${equipped ? 'EQUIPPED' : owned ? 'EQUIP' : `${item.price} ${SVG_ICONS.coin}`}</button>
+              <button class="shop-act arcade-btn h-8 px-3 rounded-lg text-xs font-extrabold shrink-0 flex items-center gap-1 ${
+                equipped ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/40'
+                : unlocked ? 'bg-slate-800 hover:bg-slate-700 text-white border border-white/10'
+                : p.wallet >= sk.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                : 'bg-slate-800/70 text-slate-500 border border-white/5'
+              }">
+                ${equipped ? 'EQUIPPED' : unlocked ? 'EQUIP' : `${SVG_ICONS.lock} <span>${sk.price}</span> ${SVG_ICONS.coin}`}
+              </button>
             `;
             row.querySelector('.shop-act').onclick = () => {
-              if (owned) {
-                if (isKayak) p.equippedKayak = item.id; else p.equippedPaddler = item.id;
+              if (unlocked) {
+                p.equippedKayak = sk.id;
+                saveStoreNow();
                 rebuildKayakMesh();
-              } else if (p.wallet >= item.price) {
-                p.wallet -= item.price;
-                ownedList.push(item.id);
-                if (isKayak) p.equippedKayak = item.id; else p.equippedPaddler = item.id;
+                renderShop();
+              } else if (p.wallet >= sk.price) {
+                p.wallet -= sk.price;
+                p.unlockedKayaks.push(sk.id);
+                p.equippedKayak = sk.id;
+                saveStoreNow();
                 rebuildKayakMesh();
-                playCoinSound(5);
-                showToast(`Unlocked ${item.name}!`);
+                syncUiFromProfile();
+                renderShop();
+                playTone(880, 0.2, 'triangle', 0.14, 1320);
+                showToast(`Unlocked ${sk.name}!`);
               } else {
-                showToast(`Need ${item.price - p.wallet} more coins`);
-                return;
+                showToast(`Need ${sk.price - p.wallet} more coins`);
               }
-              saveStoreNow();
-              syncUiFromProfile();
-              renderShop();
             };
-            wrap.appendChild(row);
+            container.appendChild(row);
+          });
+        } else if (activeShopTab === 'paddlers') {
+          PADDLER_SKINS.forEach((sk) => {
+            const unlocked = p.unlockedPaddlers.includes(sk.id);
+            const equipped = p.equippedPaddler === sk.id;
+            const row = document.createElement('div');
+            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${equipped ? 'bg-cyan-500/15 border-cyan-400/50' : 'bg-slate-900 border-white/10'}`;
+            row.innerHTML = `
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl border border-white/20 shrink-0" style="background:${sk.swatch}"></div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-white">${sk.name}</div>
+                  <div class="text-[11px] text-slate-400 truncate">${sk.desc}</div>
+                </div>
+              </div>
+              <button class="shop-act arcade-btn h-8 px-3 rounded-lg text-xs font-extrabold shrink-0 flex items-center gap-1 ${
+                equipped ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/40'
+                : unlocked ? 'bg-slate-800 hover:bg-slate-700 text-white border border-white/10'
+                : p.wallet >= sk.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                : 'bg-slate-800/70 text-slate-500 border border-white/5'
+              }">
+                ${equipped ? 'EQUIPPED' : unlocked ? 'EQUIP' : `${SVG_ICONS.lock} <span>${sk.price}</span> ${SVG_ICONS.coin}`}
+              </button>
+            `;
+            row.querySelector('.shop-act').onclick = () => {
+              if (unlocked) {
+                p.equippedPaddler = sk.id;
+                saveStoreNow();
+                rebuildKayakMesh();
+                renderShop();
+              } else if (p.wallet >= sk.price) {
+                p.wallet -= sk.price;
+                p.unlockedPaddlers.push(sk.id);
+                p.equippedPaddler = sk.id;
+                saveStoreNow();
+                rebuildKayakMesh();
+                syncUiFromProfile();
+                renderShop();
+                playTone(880, 0.2, 'triangle', 0.14, 1320);
+                showToast(`Unlocked ${sk.name}!`);
+              } else {
+                showToast(`Need ${sk.price - p.wallet} more coins`);
+              }
+            };
+            container.appendChild(row);
           });
         } else if (activeShopTab === 'boosts') {
           BOOST_ITEMS.forEach((item) => {
-            const armed = p.boosts[item.id] > 0;
+            const owned = p.boosts[item.id] || 0;
             const row = document.createElement('div');
-            row.className = `p-3 rounded-xl border flex items-center justify-between gap-3 ${armed ? 'bg-emerald-500/15 border-emerald-400/40' : 'bg-slate-900/90 border-white/10'}`;
+            row.className = 'p-3 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-3';
             row.innerHTML = `
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-slate-950 border border-white/10 flex items-center justify-center ${item.color} shrink-0">${SVG_ICONS[item.icon]}</div>
+                <div class="w-9 h-9 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center ${item.color} shrink-0">${SVG_ICONS[item.icon]}</div>
                 <div class="min-w-0">
-                  <div class="text-sm font-extrabold text-white truncate">${item.name}</div>
+                  <div class="text-xs font-extrabold text-white flex items-center gap-2">
+                    <span>${item.name}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono text-[10px]">Owned: ${owned}</span>
+                  </div>
                   <div class="text-[11px] text-slate-400 truncate">${item.desc}</div>
                 </div>
               </div>
-              <button class="shop-act arcade-btn px-3 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ${
-                armed ? 'bg-emerald-500/20 text-emerald-300' : p.wallet >= item.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500'
-              }">${armed ? 'ARMED (1)' : `${item.price} ${SVG_ICONS.coin}`}</button>
+              <button class="shop-act arcade-btn h-8 px-3 rounded-lg text-xs font-extrabold shrink-0 flex items-center gap-1 ${
+                p.wallet >= item.price ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-slate-800/70 text-slate-500 border border-white/5'
+              }">
+                <span>BUY ${item.price}</span> ${SVG_ICONS.coin}
+              </button>
             `;
             row.querySelector('.shop-act').onclick = () => {
-              if (armed) {
-                showToast('Already armed for your next run (max 1/run)');
-                return;
-              }
               if (p.wallet >= item.price) {
                 p.wallet -= item.price;
-                p.boosts[item.id] = 1;
-                playCoinSound(4);
-                showToast(`${item.name} armed for next run!`);
+                p.boosts[item.id] = (p.boosts[item.id] || 0) + 1;
                 saveStoreNow();
                 syncUiFromProfile();
                 renderShop();
+                playTone(720, 0.16, 'triangle', 0.13, 1080);
+                showToast(`Bought ${item.name}!`);
               } else {
                 showToast(`Need ${item.price - p.wallet} more coins`);
               }
             };
-            wrap.appendChild(row);
+            container.appendChild(row);
           });
         }
       }
@@ -3403,8 +3605,8 @@
         });
         document.getElementById('optSteerArcade').onclick = () => { getSettings().steering = 'arcade'; saveStoreNow(); syncUiFromProfile(); };
         document.getElementById('optSteerReal').onclick = () => { getSettings().steering = 'realistic'; saveStoreNow(); syncUiFromProfile(); };
-        document.getElementById('optCrash3').onclick = () => { getSettings().crash = '3hp'; saveStoreNow(); syncUiFromProfile(); };
-        document.getElementById('optCrashHard').onclick = () => { getSettings().crash = 'hardcore'; saveStoreNow(); syncUiFromProfile(); };
+        document.getElementById('optCrash3').onclick = () => { getSettings().crash = '3hp'; saveStoreNow(); syncUiFromProfile(); renderHearts(); };
+        document.getElementById('optCrashHard').onclick = () => { getSettings().crash = 'hardcore'; saveStoreNow(); syncUiFromProfile(); renderHearts(); };
         document.getElementById('btnToggleInvert').onclick = () => { getSettings().invert = !getSettings().invert; saveStoreNow(); syncUiFromProfile(); };
         document.getElementById('btnToggleSound').onclick = () => { getSettings().sound = !getSettings().sound; saveStoreNow(); syncUiFromProfile(); };
         document.getElementById('btnToggleFps').onclick = () => { getSettings().showFps = !getSettings().showFps; saveStoreNow(); syncUiFromProfile(); };
@@ -3430,7 +3632,10 @@
         const openBle = () => document.getElementById('modalBle').classList.remove('hidden');
         document.getElementById('btnBleModal').onclick = openBle;
         document.getElementById('btnStartPair').onclick = openBle;
-        document.getElementById('closeBle').onclick = () => document.getElementById('modalBle').classList.add('hidden');
+        document.getElementById('closeBle').onclick = () => {
+          calibratingFace = null;
+          document.getElementById('modalBle').classList.add('hidden');
+        };
         document.getElementById('btnBleConnect').onclick = connectGanCube;
         document.getElementById('btnBleDisconnect').onclick = disconnectGanCube;
         document.getElementById('btnBleCalibrate').onclick = () => {
