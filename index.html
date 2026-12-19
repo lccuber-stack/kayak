@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Kayak" />
   <meta name="theme-color" content="#071526" />
-  <title>Kayak v1.7.0</title>
+  <title>Kayak v1.7.2</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -190,7 +190,7 @@
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
-          <span id="versionTag" class="hidden sm:inline">v1.7.0</span>
+          <span id="versionTag" class="hidden sm:inline">v1.7.2</span>
         </button>
       </div>
     </div>
@@ -269,11 +269,11 @@
     </div>
 
     <!-- ==================== START OVERLAY ==================== -->
-    <div id="overlayStart" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
-      <div class="glass-panel w-full max-w-md max-h-[90%] overflow-y-auto rounded-2xl p-5 sm:p-6 text-center">
-        <div class="flex items-center justify-center gap-3 mb-3">
-          <div class="w-12 h-12 rounded-2xl bg-[#0f1d33] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
-            <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none">
+    <div id="overlayStart" class="absolute inset-0 z-20 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+      <div class="glass-panel w-full max-w-md max-h-[92%] overflow-y-auto rounded-2xl p-4 sm:p-5 text-center">
+        <div class="flex items-center justify-center gap-3 mb-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-[#0f1d33] border border-white/10 flex items-center justify-center shrink-0 overflow-hidden">
+            <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none">
               <rect width="64" height="64" rx="14" fill="#0d1b2a"/>
               <path d="M8 46C16 42 24 42 32 46C40 50 48 50 56 46" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
               <path d="M12 53C20 49 28 49 36 53C44 57 50 56 54 53" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
@@ -285,8 +285,8 @@
             </svg>
           </div>
           <div class="text-left">
-            <h1 class="font-display text-3xl font-black tracking-tight leading-none text-white">KAY<span class="text-cyan-400">AK</span></h1>
-            <button id="btnStartProfile" class="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">
+            <h1 class="font-display text-2xl sm:text-3xl font-black tracking-tight leading-none text-white">KAY<span class="text-cyan-400">AK</span></h1>
+            <button id="btnStartProfile" class="mt-0.5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white transition">
               <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M5 20a7 7 0 0 1 14 0"></path>
@@ -297,13 +297,9 @@
           </div>
         </div>
 
-        <p class="text-xs text-slate-400 leading-relaxed mb-3">
-          Twist <strong class="text-slate-200">L</strong> &amp; <strong class="text-slate-200">R</strong> on your GAN i4 cube to collect coins, unlock worlds &amp; skins, and dodge hazards.
-        </p>
-
         <!-- Cube Orientation & Controls Quick Guide -->
-        <div class="mb-3.5 p-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-left">
-          <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10">
+        <div class="mb-3 p-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-left">
+          <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-white/10">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cube Grip</span>
             <div class="flex items-center gap-2.5 text-[11px] font-semibold text-slate-200">
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-yellow-400 inline-block"></span>Yellow Up (U)</span>
@@ -311,27 +307,24 @@
             </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-[10px] text-slate-300">
-            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1.5 rounded-lg border border-white/5">
+            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1 rounded-lg border border-white/5">
               <span class="w-2.5 h-2.5 rounded-sm bg-orange-500 shrink-0"></span>
               <span class="truncate"><strong class="text-white">L</strong> Left</span>
             </div>
-            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1.5 rounded-lg border border-white/5">
+            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1 rounded-lg border border-white/5">
               <span class="w-2.5 h-2.5 rounded-sm bg-red-500 shrink-0"></span>
               <span class="truncate"><strong class="text-white">R</strong> Right</span>
             </div>
-            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1.5 rounded-lg border border-white/5">
+            <div class="flex items-center gap-1.5 bg-slate-950/70 px-2 py-1 rounded-lg border border-white/5">
               <span class="w-2.5 h-2.5 rounded-sm bg-yellow-400 shrink-0"></span>
               <span class="truncate"><strong class="text-white">U</strong> Play Again</span>
             </div>
           </div>
-          <div class="mt-1.5 text-[10px] text-slate-400 text-center">
-            Double-twist <strong class="text-cyan-400">L</strong> or <strong class="text-cyan-400">R</strong> fast for a Power Stroke boost
-          </div>
         </div>
 
         <!-- 10-Course / Environment Selector -->
-        <div class="text-left mb-3.5">
-          <div class="flex items-center justify-between mb-1.5">
+        <div class="text-left mb-3">
+          <div class="flex items-center justify-between mb-1">
             <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Select World</span>
             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400">
               <span id="startWallet" class="font-mono">0</span>
@@ -342,24 +335,24 @@
         </div>
 
         <!-- Equipped Per-Run Boosts Preview -->
-        <div id="startBoostStrip" class="hidden mb-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px]"></div>
+        <div id="startBoostStrip" class="hidden mb-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px]"></div>
 
         <!-- Difficulty Selector (Chill / Normal / Insane) -->
-        <div class="text-left mb-3.5">
-          <div class="flex items-center justify-between mb-1.5">
+        <div class="text-left mb-3">
+          <div class="flex items-center justify-between mb-1">
             <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Difficulty Mode</span>
             <span id="startDiffHint" class="text-[10px] font-semibold text-cyan-400">Balanced ramp-up</span>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
-            <button data-diff="chill" class="diff-opt arcade-btn py-2 px-2 rounded-xl border text-center transition">
+            <button data-diff="chill" class="diff-opt arcade-btn py-1.5 px-2 rounded-xl border text-center transition">
               <div class="text-xs font-extrabold">Chill</div>
               <div class="text-[9px] opacity-75">Easy &amp; smooth</div>
             </button>
-            <button data-diff="normal" class="diff-opt arcade-btn py-2 px-2 rounded-xl border text-center transition">
+            <button data-diff="normal" class="diff-opt arcade-btn py-1.5 px-2 rounded-xl border text-center transition">
               <div class="text-xs font-extrabold">Normal</div>
               <div class="text-[9px] opacity-75">Classic rapids</div>
             </button>
-            <button data-diff="insane" class="diff-opt arcade-btn py-2 px-2 rounded-xl border text-center transition">
+            <button data-diff="insane" class="diff-opt arcade-btn py-1.5 px-2 rounded-xl border text-center transition">
               <div class="text-xs font-extrabold">Insane</div>
               <div class="text-[9px] opacity-75">Max velocity</div>
             </button>
@@ -367,24 +360,24 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <button id="btnStartRun" class="arcade-btn w-full py-3.5 px-6 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-display font-extrabold text-base tracking-wide">
+          <button id="btnStartRun" class="arcade-btn w-full py-3 px-6 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-display font-extrabold text-base tracking-wide">
             START RUN
           </button>
 
           <div class="grid grid-cols-3 gap-2">
-            <button id="btnStartShop" class="arcade-btn py-2.5 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-extrabold text-xs flex items-center justify-center gap-1.5">
+            <button id="btnStartShop" class="arcade-btn py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-extrabold text-xs flex items-center justify-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-slate-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
               <span>SHOP</span>
             </button>
 
-            <button id="btnStartPair" class="arcade-btn py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5">
+            <button id="btnStartPair" class="arcade-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
               </svg>
               <span>GAN i4</span>
             </button>
 
-            <button id="btnStartLeaderboard" class="arcade-btn py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5">
+            <button id="btnStartLeaderboard" class="arcade-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M6 6H4a2 2 0 0 0 0 4h2M18 6h2a2 2 0 0 1 0 4h-2"/></svg>
               <span>Ranks</span>
             </button>
@@ -392,10 +385,10 @@
         </div>
 
         <!-- Quick Mode Summary Badges -->
-        <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-slate-400">
-          <span id="badgeDifficulty" class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-white/10">Mode: Normal</span>
-          <span id="badgeSteering" class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-white/10">Steering: Arcade</span>
-          <span id="badgeCrash" class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-white/10">Hull: 3 HP</span>
+        <div class="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10px] text-slate-400">
+          <span id="badgeDifficulty" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-white/10">Mode: Normal</span>
+          <span id="badgeSteering" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-white/10">Steering: Arcade</span>
+          <span id="badgeCrash" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-white/10">Hull: 3 HP</span>
         </div>
       </div>
     </div>
@@ -663,7 +656,7 @@
         </div>
 
         <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-          <span>Kayak <strong id="settingsVersion" class="text-cyan-400">v1.7.0</strong></span>
+          <span>Kayak <strong id="settingsVersion" class="text-cyan-400">v1.7.2</strong></span>
           <button id="btnResetHighScore" class="text-rose-400 hover:text-rose-300 font-semibold">Reset Player Best</button>
         </div>
       </div>
@@ -755,7 +748,7 @@
       /* =========================================================================
        * 1. VERSIONING, AUTO-UPDATE, CUSTOM SVG ICONS & PWA MANIFEST
        * ========================================================================= */
-      const APP_VERSION = '1.7.0';
+      const APP_VERSION = '1.7.2';
       const STORAGE_KEYS = {
         profiles: 'kayak_profiles_v1',
         activeProfile: 'kayak_active_profile_v1',
@@ -870,63 +863,63 @@
       const BIOMES = {
         alpine: {
           id: 'alpine', name: 'Alpine', desc: 'Sunlit mountain river', price: 0,
-          sky: 0x3b82b6, fog: 0x5ea3d1, water: 0x0e86b8, waterSpec: 0x38bdf8,
-          bank: 0x2f6b47, slope: 0x9e8c6c, rock: 0x64748b, log: 0x6b3f1d,
-          sun: 0xfef08a, hemiSky: 0xbae6fd, hemiGnd: 0x264631, dirCol: 0xfff4d6, dirInt: 0.78, gravity: 32
+          sky: 0x5aa9e6, fog: 0x87c6f0, water: 0x169bd5, waterSpec: 0x7dd3fc,
+          bank: 0x3f8f5c, slope: 0xc2ab82, rock: 0x64748b, log: 0x784421,
+          sun: 0xfef08a, hemiSky: 0xdbeafe, hemiGnd: 0x356142, dirCol: 0xfff8e7, dirInt: 0.92, gravity: 32, clouds: true
         },
         city: {
           id: 'city', name: 'City', desc: 'Neon towers & traffic', price: 0,
-          sky: 0x0b1120, fog: 0x111a2e, water: 0x0c4a6e, waterSpec: 0x22d3ee,
-          bank: 0x273449, slope: 0x334155, rock: 0x475569, log: 0x64748b,
-          sun: 0xf472b6, hemiSky: 0x38bdf8, hemiGnd: 0x0f172a, dirCol: 0x93c5fd, dirInt: 0.72, gravity: 32
+          sky: 0x0f172a, fog: 0x172542, water: 0x0e6391, waterSpec: 0x38bdf8,
+          bank: 0x334155, slope: 0x475569, rock: 0x64748b, log: 0x7c8ca1,
+          sun: 0xf472b6, hemiSky: 0x7dd3fc, hemiGnd: 0x1e293b, dirCol: 0xbae6fd, dirInt: 0.88, gravity: 32, clouds: false
         },
         arctic: {
           id: 'arctic', name: 'Arctic', desc: 'Glaciers & snowfall', price: 0,
-          sky: 0x4b749f, fog: 0x7ba1c7, water: 0x0b6b94, waterSpec: 0x7dd3fc,
-          bank: 0xcbd5e1, slope: 0x94a3b8, rock: 0x64748b, log: 0x475569,
-          sun: 0xe0f2fe, hemiSky: 0xe2e8f0, hemiGnd: 0x475569, dirCol: 0xe0f2fe, dirInt: 0.75, gravity: 32
+          sky: 0x6da1cc, fog: 0x9ec5e3, water: 0x1384b5, waterSpec: 0xbae6fd,
+          bank: 0xdce6f0, slope: 0xaab9c9, rock: 0x64748b, log: 0x54667a,
+          sun: 0xf0f9ff, hemiSky: 0xf1f5f9, hemiGnd: 0x64748b, dirCol: 0xf0f9ff, dirInt: 0.86, gravity: 32, clouds: true
         },
         moon: {
           id: 'moon', name: 'Moon', desc: 'Rockets & low gravity', price: 0,
-          sky: 0x030712, fog: 0x0a1020, water: 0x1e293b, waterSpec: 0x818cf8,
-          bank: 0x4b5563, slope: 0x374151, rock: 0x6b7280, log: 0x9ca3af,
-          sun: 0x38bdf8, hemiSky: 0x94a3b8, hemiGnd: 0x111827, dirCol: 0xe2e8f0, dirInt: 0.8, gravity: 18
+          sky: 0x050b18, fog: 0x0f1a33, water: 0x263852, waterSpec: 0x818cf8,
+          bank: 0x5c6778, slope: 0x475263, rock: 0x7c8799, log: 0x9ca3af,
+          sun: 0x38bdf8, hemiSky: 0x94a3b8, hemiGnd: 0x1e293b, dirCol: 0xe2e8f0, dirInt: 0.92, gravity: 18, clouds: false
         },
         volcano: {
           id: 'volcano', name: 'Volcano', desc: 'Obsidian lava rapids', price: 0,
-          sky: 0x1c0a08, fog: 0x33120b, water: 0x9a3412, waterSpec: 0xfb923c,
-          bank: 0x291815, slope: 0x451a14, rock: 0x1c1917, log: 0x572617,
-          sun: 0xf97316, hemiSky: 0xfb923c, hemiGnd: 0x1c0a08, dirCol: 0xfdba74, dirInt: 0.82, gravity: 32
+          sky: 0x290e0a, fog: 0x4a1910, water: 0xc2410c, waterSpec: 0xfdba74,
+          bank: 0x36201c, slope: 0x592218, rock: 0x292524, log: 0x6b2f1c,
+          sun: 0xf97316, hemiSky: 0xfdba74, hemiGnd: 0x290e0a, dirCol: 0xfed7aa, dirInt: 0.94, gravity: 32, clouds: false
         },
         sakura: {
           id: 'sakura', name: 'Sakura', desc: 'Kyoto Torii & petals', price: 50,
-          sky: 0x8b6f8c, fog: 0xa689a7, water: 0x1b6d8f, waterSpec: 0xf9a8d4,
-          bank: 0x366945, slope: 0xa89476, rock: 0x57534e, log: 0x78350f,
-          sun: 0xfbcfe8, hemiSky: 0xfce7f3, hemiGnd: 0x2a4d36, dirCol: 0xffe4e6, dirInt: 0.76, gravity: 32
+          sky: 0xa988ab, fog: 0xc4a7c5, water: 0x1e84ad, waterSpec: 0xf9a8d4,
+          bank: 0x488259, slope: 0xc4ae8d, rock: 0x6b6660, log: 0x854116,
+          sun: 0xfce7f3, hemiSky: 0xfce7f3, hemiGnd: 0x376144, dirCol: 0xffe4e6, dirInt: 0.9, gravity: 32, clouds: true
         },
         jungle: {
           id: 'jungle', name: 'Jungle', desc: 'Palms, tikis & lagoon', price: 80,
-          sky: 0x227894, fog: 0x3b96ad, water: 0x0d7a78, waterSpec: 0x2dd4bf,
-          bank: 0x1b5e36, slope: 0xb5945b, rock: 0x57534e, log: 0x6b3e19,
-          sun: 0xfde047, hemiSky: 0xa7f3d0, hemiGnd: 0x144528, dirCol: 0xfef3c7, dirInt: 0.78, gravity: 32
+          sky: 0x389bb8, fog: 0x5eb8cf, water: 0x129994, waterSpec: 0x5eead4,
+          bank: 0x277a47, slope: 0xcfa96b, rock: 0x6b6660, log: 0x7c491f,
+          sun: 0xfde047, hemiSky: 0xbbf7d0, hemiGnd: 0x1b5733, dirCol: 0xfef9c3, dirInt: 0.92, gravity: 32, clouds: true
         },
         nile: {
           id: 'nile', name: 'Nile', desc: 'Pyramids & dunes', price: 120,
-          sky: 0xa86432, fog: 0xc27d46, water: 0x0f6b8a, waterSpec: 0x38bdf8,
-          bank: 0xb88b4a, slope: 0x9c7238, rock: 0x78552b, log: 0x6b4226,
-          sun: 0xfef08a, hemiSky: 0xfde68a, hemiGnd: 0x784a1e, dirCol: 0xffedd5, dirInt: 0.8, gravity: 32
+          sky: 0xc97b40, fog: 0xde9a62, water: 0x1683a8, waterSpec: 0x7dd3fc,
+          bank: 0xd1a058, slope: 0xb38442, rock: 0x8a6434, log: 0x784b2c,
+          sun: 0xfef08a, hemiSky: 0xfef08a, hemiGnd: 0x8c5a27, dirCol: 0xffedd5, dirInt: 0.92, gravity: 32, clouds: true
         },
         cavern: {
           id: 'cavern', name: 'Cavern', desc: 'Glowing crystal grotto', price: 160,
-          sky: 0x04121c, fog: 0x082233, water: 0x084a5e, waterSpec: 0x2dd4bf,
-          bank: 0x162638, slope: 0x1e344a, rock: 0x334155, log: 0x0f766e,
-          sun: 0x2dd4bf, hemiSky: 0x22d3ee, hemiGnd: 0x04121c, dirCol: 0x67e8f9, dirInt: 0.76, gravity: 32
+          sky: 0x071d2b, fog: 0x0d3045, water: 0x0e6b85, waterSpec: 0x5eead4,
+          bank: 0x1e344a, slope: 0x284561, rock: 0x475569, log: 0x14b8a6,
+          sun: 0x2dd4bf, hemiSky: 0x67e8f9, hemiGnd: 0x082233, dirCol: 0xa5f3fc, dirInt: 0.9, gravity: 32, clouds: false
         },
         synthwave: {
           id: 'synthwave', name: 'Synth', desc: 'Retro neon horizon', price: 220,
-          sky: 0x120624, fog: 0x220b3d, water: 0x1b1045, waterSpec: 0xf472b6,
-          bank: 0x1e0e38, slope: 0x311459, rock: 0x4c1d95, log: 0xc026d3,
-          sun: 0xf43f5e, hemiSky: 0xe879f9, hemiGnd: 0x120624, dirCol: 0xf9a8d4, dirInt: 0.82, gravity: 30
+          sky: 0x1a0933, fog: 0x2e1054, water: 0x25175e, waterSpec: 0xf472b6,
+          bank: 0x29134d, slope: 0x421c75, rock: 0x6d28d9, log: 0xd946ef,
+          sun: 0xf43f5e, hemiSky: 0xf0abfc, hemiGnd: 0x1a0933, dirCol: 0xfbcfe8, dirInt: 0.95, gravity: 30, clouds: false
         }
       };
 
@@ -1365,7 +1358,7 @@
 
       let scene, camera, renderer;
       let hemiLight, dirLight;
-      let waterMesh, waterGeo, waterBaseY;
+      let waterMesh, waterGeo, waterBaseY, waterStreaks = [];
       let sceneryGroup, sceneryChunks = [], bgGroup, ambientParticles = null;
       let kayakGroup, paddlePivot, leftArmPivot, rightArmPivot, shieldBubble, feverAura, shadowRing;
 
@@ -1413,12 +1406,12 @@
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 0.84;
+        renderer.toneMappingExposure = 1.02;
 
-        hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x264631, 0.72);
+        hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x356142, 0.85);
         scene.add(hemiLight);
 
-        dirLight = new THREE.DirectionalLight(0xfff4d6, 0.78);
+        dirLight = new THREE.DirectionalLight(0xfff8e7, 0.92);
         dirLight.position.set(14, 24, 12);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.set(1024, 1024);
@@ -1430,22 +1423,33 @@
         dirLight.shadow.camera.bottom = -22;
         scene.add(dirLight);
 
-        // Animated 3D Water Surface
-        waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 1.2, 175, 18, 42);
+        // Animated 3D Water Surface (with live normals + flowing foam streaks)
+        waterGeo = new THREE.PlaneGeometry(RIVER_HALF_WIDTH * 2 + 1.2, 175, 22, 52);
         waterGeo.rotateX(-Math.PI / 2);
         waterBaseY = new Float32Array(waterGeo.attributes.position.count);
         for (let i = 0; i < waterBaseY.length; i++) waterBaseY[i] = 0;
 
         const waterMat = new THREE.MeshStandardMaterial({
-          color: 0x0e86b8,
-          roughness: 0.28,
-          metalness: 0.14,
+          color: 0x169bd5,
+          roughness: 0.24,
+          metalness: 0.16,
           flatShading: true
         });
         waterMesh = new THREE.Mesh(waterGeo, waterMat);
         waterMesh.position.set(0, 0, -64);
         waterMesh.receiveShadow = true;
         scene.add(waterMesh);
+
+        // Flowing Whitewater Streaks on surface
+        const streakGeo = new THREE.PlaneGeometry(0.16, 3.6);
+        streakGeo.rotateX(-Math.PI / 2);
+        const streakMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.34, depthWrite: false });
+        for (let i = 0; i < 28; i++) {
+          const s = new THREE.Mesh(streakGeo, streakMat);
+          s.position.set((Math.random() - 0.5) * (RIVER_HALF_WIDTH * 1.75), 0.22, -Math.random() * 120 + 12);
+          scene.add(s);
+          waterStreaks.push(s);
+        }
 
         sceneryGroup = new THREE.Group();
         scene.add(sceneryGroup);
@@ -1490,6 +1494,7 @@
       /* Detailed 3D Kayak & Articulated Paddler */
       function rebuildKayakMesh() {
         if (kayakGroup) scene.remove(kayakGroup);
+        if (shadowRing) scene.remove(shadowRing);
 
         const p = getActiveProfile();
         const kSkin = KAYAK_SKINS.find((s) => s.id === p.equippedKayak) || KAYAK_SKINS[0];
@@ -1832,10 +1837,20 @@
           const propZ = (Math.random() - 0.5) * 9;
 
           if (biomeKey === 'alpine') {
-            const tree = createPineTree(0x166534);
+            const tree = createPineTree(0x1e7d42);
             tree.position.set(propX, 1.75, propZ);
             tree.scale.setScalar(0.85 + Math.random() * 0.55);
             chunk.add(tree);
+            // Extra shoreline boulder & lush bush
+            const shoreRock = new THREE.Mesh(sharedGeo.rock, sharedMat.rock);
+            shoreRock.scale.set(0.9 + Math.random() * 0.6, 0.7 + Math.random() * 0.4, 0.9 + Math.random() * 0.5);
+            shoreRock.position.set(side * (RIVER_HALF_WIDTH + 1.15), 1.05, -propZ * 0.5);
+            chunk.add(shoreRock);
+            if (index % 2 === 0) {
+              const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85, flatShading: true }));
+              bush.position.set(side * (RIVER_HALF_WIDTH + 2.2), 1.95, propZ * 0.6);
+              chunk.add(bush);
+            }
           } else if (biomeKey === 'city') {
             const h = 8 + Math.random() * 14;
             const neon = [0x38bdf8, 0xf472b6, 0xfde047][index % 3];
@@ -1922,6 +1937,23 @@
         const sun = new THREE.Mesh(new THREE.SphereGeometry(7.5, 20, 20), new THREE.MeshBasicMaterial({ color: b.sun }));
         sun.position.set(16, 26, -150);
         bgGroup.add(sun);
+
+        // Soft Stylized Clouds for Outdoor Biomes
+        if (b.clouds) {
+          const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+          [[-32, 27, -125], [-8, 30, -138], [24, 24, -120], [42, 29, -135]].forEach(([cx, cy, cz]) => {
+            const cg = new THREE.Group();
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 8), cloudMat);
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 8, 8), cloudMat);
+            c2.position.set(2.2, -0.3, 0);
+            const c3 = new THREE.Mesh(new THREE.SphereGeometry(1.9, 8, 8), cloudMat);
+            c3.position.set(-2.1, -0.4, 0);
+            cg.add(c1, c2, c3);
+            cg.scale.set(1.4, 0.65, 0.7);
+            cg.position.set(cx, cy, cz);
+            bgGroup.add(cg);
+          });
+        }
 
         // Non-flickering 2-part Stacked Mountains / Pyramids (Zero Z-fighting)
         const baseMat = new THREE.MeshStandardMaterial({ color: biomeKey === 'nile' ? 0xb45309 : 0x334155, roughness: 0.9, flatShading: true });
@@ -2539,26 +2571,37 @@
       function updateCamera(dt) {
         const targetX = game.x * 0.62 + Math.sin(camCtrl.yawOffset) * 8;
         const targetY = 5.2 + game.y * 0.45 + camCtrl.pitchOffset;
-        const targetZ = 10.5 + (game.boostSpeed > 2 ? 0.6 : 0);
+        const targetZ = 10.5 - Math.min(1.6, game.boostSpeed * 0.14);
         camera.position.x += (targetX - camera.position.x) * Math.min(1, dt * 6);
         camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 6);
-        camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 5);
-        camera.lookAt(game.x * 0.4, 0.9 + game.y * 0.3, -12);
+        camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 6);
+        camera.lookAt(game.x * 0.45, 1.1 + game.y * 0.35, -18);
       }
 
       function updateGame(dt, elapsed) {
         const b = BIOMES[settings.biome] || BIOMES.alpine;
-        const activeSpeed = game.state === 'playing' ? (game.speed + game.boostSpeed) : 8;
+        const activeSpeed = game.state === 'playing' ? (game.speed + game.boostSpeed) : 8.5;
 
-        // Animate 3D Water Waves
+        // Animate 3D Water Waves + Recompute Normals for crisp 3D facets
         const posAttr = waterGeo.attributes.position;
         for (let i = 0; i < posAttr.count; i++) {
           const vx = posAttr.getX(i);
           const vz = posAttr.getZ(i);
-          const wave = Math.sin(vz * 0.18 + elapsed * 4.2) * 0.12 + Math.cos(vx * 0.55 + elapsed * 2.4) * 0.06;
+          const wave = Math.sin(vz * 0.22 + elapsed * 4.8) * 0.2 + Math.cos(vx * 0.6 + elapsed * 2.8) * 0.1;
           posAttr.setY(i, wave);
         }
         posAttr.needsUpdate = true;
+        waterGeo.computeVertexNormals();
+
+        // Scroll Whitewater Foam Streaks
+        for (let i = 0; i < waterStreaks.length; i++) {
+          const st = waterStreaks[i];
+          st.position.z += activeSpeed * 1.15 * dt;
+          if (st.position.z > 14) {
+            st.position.z = -115 - Math.random() * 15;
+            st.position.x = (Math.random() - 0.5) * (RIVER_HALF_WIDTH * 1.75);
+          }
+        }
 
         // Scroll 3D Scenery Chunks
         const chunkSpan = 13 * 12;
@@ -2613,7 +2656,88 @@
 
         document.getElementById('hudDistance').textContent = `${Math.floor(game.distance)}m`;
         document.getElementById('hudSpeed').textContent = `${Math.round(activeSpeed * 1.35)} km/h`;
-        // Spawners (gentle start, gradual difficulty ramp)
+
+        // Kayak Steering, Drift, Jump Physics & Active Buff Timers
+        if (settings.steering === 'arcade') {
+          game.vx *= Math.pow(0.06, dt);
+          game.yaw *= Math.pow(0.05, dt);
+        } else {
+          game.vx += Math.sin(game.yaw) * 14 * dt;
+          game.vx *= Math.pow(0.24, dt);
+          game.yaw *= Math.pow(0.25, dt);
+        }
+
+        game.x += game.vx * dt;
+        if (game.x < -PLAYABLE_HALF_WIDTH) {
+          game.x = -PLAYABLE_HALF_WIDTH;
+          game.vx = Math.max(0, game.vx * -0.25);
+          game.yaw = Math.max(0, game.yaw);
+        } else if (game.x > PLAYABLE_HALF_WIDTH) {
+          game.x = PLAYABLE_HALF_WIDTH;
+          game.vx = Math.min(0, game.vx * -0.25);
+          game.yaw = Math.min(0, game.yaw);
+        }
+
+        if (game.y > 0 || game.vy > 0) {
+          game.y += game.vy * dt;
+          game.vy -= b.gravity * dt;
+          if (game.y <= 0) {
+            game.y = 0;
+            game.vy = 0;
+            playSplash(false);
+          }
+        }
+
+        if (game.invulnTimer > 0) {
+          game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+          kayakGroup.visible = game.invulnTimer <= 0 || Math.floor(game.invulnTimer * 14) % 2 === 0;
+        } else {
+          kayakGroup.visible = true;
+        }
+
+        if (game.feverTimer > 0) {
+          game.feverTimer = Math.max(0, game.feverTimer - dt);
+          if (game.feverTimer <= 0) {
+            game.feverCount = 0;
+            feverAura.visible = false;
+          }
+          updateFeverUi();
+          updatePowerupHud();
+        }
+        if (game.magnetTimer > 0) {
+          game.magnetTimer = Math.max(0, game.magnetTimer - dt);
+          updatePowerupHud();
+        }
+        if (game.doubleCoinsTimer > 0) {
+          game.doubleCoinsTimer = Math.max(0, game.doubleCoinsTimer - dt);
+          updatePowerupHud();
+        }
+
+        // Update Kayak & Articulated Arms / Paddle Animation
+        kayakGroup.position.set(game.x, game.y, 0);
+        kayakGroup.rotation.y = -game.vx * 0.04 - game.yaw * 0.5;
+        kayakGroup.rotation.z = -game.vx * 0.032;
+        kayakGroup.rotation.x = game.vy * 0.028;
+
+        shadowRing.position.set(game.x, 0.09, 0);
+        const sScale = Math.max(0.4, 1 - game.y * 0.12);
+        shadowRing.scale.setScalar(sScale);
+
+        if (game.paddleAnim > 0) {
+          game.paddleAnim = Math.max(0, game.paddleAnim - dt * 4.5);
+          const swing = Math.sin(game.paddleAnim * Math.PI) * game.paddleDir;
+          paddlePivot.rotation.z = swing * 0.58;
+          paddlePivot.rotation.y = swing * 0.42;
+          leftArmPivot.rotation.x = swing * 0.45;
+          rightArmPivot.rotation.x = -swing * 0.45;
+        } else {
+          paddlePivot.rotation.z *= 0.85;
+          paddlePivot.rotation.y *= 0.85;
+          leftArmPivot.rotation.x *= 0.85;
+          rightArmPivot.rotation.x *= 0.85;
+        }
+
+        // Spawners (single clean pass — gentle start, gradual difficulty ramp)
         game.timers.obstacle -= dt;
         if (game.timers.obstacle <= 0) {
           spawnObstacleWave();
@@ -2651,67 +2775,6 @@
             const overDist = Math.max(0, game.distance - diff.throwStartDist);
             game.timers.throwHazard = Math.max(diff.throwMinInterval, diff.throwInterval - overDist * 0.004);
           }
-        }
-
-        // Update Kayak & Articulated Arms / Paddle Animation
-        kayakGroup.position.set(game.x, game.y, 0);
-        kayakGroup.rotation.y = -game.vx * 0.04 - game.yaw * 0.5;
-        kayakGroup.rotation.z = -game.vx * 0.032;
-        kayakGroup.rotation.x = game.vy * 0.028;
-
-        shadowRing.position.set(game.x, 0.09, 0);
-        const sScale = Math.max(0.4, 1 - game.y * 0.12);
-        shadowRing.scale.setScalar(sScale);
-
-        if (game.paddleAnim > 0) {
-          game.paddleAnim = Math.max(0, game.paddleAnim - dt * 4.5);
-          const swing = Math.sin(game.paddleAnim * Math.PI) * game.paddleDir;
-          paddlePivot.rotation.z = swing * 0.58;
-          paddlePivot.rotation.y = swing * 0.42;
-          leftArmPivot.rotation.x = swing * 0.45;
-          rightArmPivot.rotation.x = -swing * 0.45;
-        } else {
-          paddlePivot.rotation.z *= 0.85;
-          paddlePivot.rotation.y *= 0.85;
-          leftArmPivot.rotation.x *= 0.85;
-          rightArmPivot.rotation.x *= 0.85;
-        }
-
-        // Spawners
-        game.timers.obstacle -= dt;
-        if (game.timers.obstacle <= 0) {
-          spawnObstacleWave();
-          game.timers.obstacle = Math.max(0.62, 1.38 - game.distance * 0.00035);
-        }
-        game.timers.coin -= dt;
-        if (game.timers.coin <= 0) {
-          spawnCoinLine();
-          game.timers.coin = 2.0 + Math.random() * 1.1;
-        }
-        game.timers.gate -= dt;
-        if (game.timers.gate <= 0) {
-          spawnSlalomGate();
-          game.timers.gate = 7.5 + Math.random() * 3.5;
-        }
-        game.timers.powerup -= dt;
-        if (game.timers.powerup <= 0) {
-          spawnPowerup();
-          game.timers.powerup = 13 + Math.random() * 6;
-        }
-        game.timers.ramp -= dt;
-        if (game.timers.ramp <= 0) {
-          spawnRamp();
-          game.timers.ramp = 10 + Math.random() * 5;
-        }
-        game.timers.current -= dt;
-        if (game.timers.current <= 0) {
-          spawnCurrentZone();
-          game.timers.current = 8 + Math.random() * 4;
-        }
-        game.timers.throwHazard -= dt;
-        if (game.timers.throwHazard <= 0 && game.thrown.length === 0) {
-          spawnThrownHazard();
-          game.timers.throwHazard = Math.max(5.5, 9.5 - game.distance * 0.001);
         }
 
         // Update Obstacles
@@ -3339,12 +3402,43 @@
         document.getElementById('btnStartLeaderboard').onclick = openProfiles;
         document.getElementById('btnGoLeaderboard').onclick = openProfiles;
         document.getElementById('closeProfiles').onclick = () => document.getElementById('modalProfiles').classList.add('hidden');
+        const createProfileHandler = () => {
+          const inp = document.getElementById('inputNewProfile');
+          const name = (inp.value || '').trim();
+          if (!name) {
+            showToast('Enter a player name');
+            return;
+          }
+          const newP = createDefaultProfile(name, 0);
+          profiles.push(newP);
+          activeProfileId = newP.id;
+          settings = newP.settings;
+          activeRankTab = settings.difficulty || 'normal';
+          inp.value = '';
+          saveProfiles();
+          rebuildKayakMesh();
+          applyBiome(settings.biome);
+          syncUiFromProfile();
+          renderProfilesAndLeaderboard();
+          showToast(`Created profile: ${newP.name}`);
+        };
+        document.getElementById('btnCreateProfile').onclick = createProfileHandler;
+        document.getElementById('inputNewProfile').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') createProfileHandler();
+        });
         document.querySelectorAll('.rank-tab').forEach((btn) => {
           btn.onclick = () => {
             activeRankTab = btn.dataset.rankTab;
             renderProfilesAndLeaderboard();
           };
         });
+
+        // Settings Modal
+        document.getElementById('btnSettings').onclick = () => {
+          syncUiFromProfile();
+          document.getElementById('modalSettings').classList.remove('hidden');
+        };
+        document.getElementById('closeSettings').onclick = () => document.getElementById('modalSettings').classList.add('hidden');
         document.querySelectorAll('.diff-opt').forEach((btn) => {
           btn.onclick = () => {
             settings.difficulty = btn.dataset.diff;
