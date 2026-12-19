@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Rapid Cube" />
   <meta name="theme-color" content="#071526" />
-  <title>Rapid Cube v1.0.0</title>
+  <title>Rapid Cube v1.0.1</title>
 
   <!-- Tailwind CSS for crisp responsive UI -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -150,7 +150,7 @@
             <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
             <polyline points="21 3 21 9 15 9"></polyline>
           </svg>
-          <span id="versionTag">v1.0.0</span>
+          <span id="versionTag">v1.0.1</span>
         </button>
       </div>
     </div>
@@ -352,7 +352,7 @@
 
         <!-- Version & Update Info -->
         <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
-          <span>Rapid Cube <strong id="settingsVersion" class="text-cyan-300">v1.0.0</strong></span>
+          <span>Rapid Cube <strong id="settingsVersion" class="text-cyan-300">v1.0.1</strong></span>
           <button id="btnResetHighScore" class="text-rose-400 hover:text-rose-300 font-semibold">Reset Best Score</button>
         </div>
       </div>
@@ -427,6 +427,11 @@
           <span class="text-slate-400">Last Cube Move:</span>
           <span id="cubeLastMove" class="font-mono font-bold text-cyan-300">--</span>
         </div>
+
+        <!-- Diagnostic / Wake-up Hint -->
+        <div id="cubeDebugMsg" class="px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] text-slate-400 leading-relaxed">
+          Tip: Twist one layer on your GAN i4 to wake it up, and make sure CubeStation is closed.
+        </div>
       </div>
     </div>
   </div>
@@ -454,7 +459,7 @@
       /* =========================================================================
        * 1. VERSIONING, AUTO-UPDATE & PWA ICON/MANIFEST GENERATOR
        * ========================================================================= */
-      const APP_VERSION = '1.0.0';
+      const APP_VERSION = '1.0.1';
       const STORAGE_KEYS = {
         version: 'rapid_cube_version',
         highScore: 'rapid_cube_highscore_v1',
@@ -803,7 +808,43 @@
        * 5. GAN i4 SMART CUBE WEB BLUETOOTH INTEGRATION
        * ========================================================================= */
       let ganConn = null;
+      let ganLibModule = null;
       let calibrationStep = 0; // 0 = off, 1 = wait left face, 2 = wait right face
+
+      /**
+       * Preloads gan-web-bluetooth@3.0.2 on startup so Connect runs directly
+       * inside the browser's user-gesture window (critical for Chrome & Bluefy).
+       */
+      async function preloadGanLib() {
+        if (ganLibModule) return ganLibModule;
+        const urls = [
+          'https://esm.sh/gan-web-bluetooth@3.0.2',
+          'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
+        ];
+        for (const url of urls) {
+          try {
+            const mod = await import(url);
+            if (mod && typeof mod.connectGanCube === 'function') {
+              ganLibModule = mod;
+              setCubeDebug('BLE driver ready (gan-web-bluetooth v3.0.2). Twist cube to wake before connecting.');
+              return ganLibModule;
+            }
+          } catch (err) {
+            console.warn('BLE module load attempt failed:', url, err);
+          }
+        }
+        setCubeDebug('Warning: Could not load GAN BLE driver. Check internet connection.', true);
+        return null;
+      }
+
+      function setCubeDebug(msg, isError = false) {
+        const el = document.getElementById('cubeDebugMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = isError
+          ? 'px-3 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-[11px] text-rose-200 leading-relaxed'
+          : 'px-3 py-2 rounded-xl bg-slate-950/60 border border-white/10 text-[11px] text-slate-400 leading-relaxed';
+      }
 
       /**
        * Custom non-blocking modal prompt for cube MAC address (never uses window.prompt).
@@ -873,11 +914,13 @@
           try { await ganConn.disconnect(); } catch (_) {}
           ganConn = null;
           updateBleUi(false);
+          setCubeDebug('Disconnected. Twist cube to wake before reconnecting.');
           showToast('GAN Cube disconnected');
           return;
         }
 
         if (!navigator.bluetooth) {
+          setCubeDebug('Web Bluetooth API not found. Open this page in Chrome (PC) or Bluefy (iOS).', true);
           showToast('Web Bluetooth not available. Use Chrome (PC) or Bluefy (iOS).');
           return;
         }
@@ -887,8 +930,13 @@
         btnConnect.disabled = true;
 
         try {
-          // Dynamically load gan-web-bluetooth (supports GAN Gen2 / Gen3 / Gen4 including i4)
-          const ganLib = await import('https://esm.sh/gan-web-bluetooth@3.1.1');
+          // Use preloaded library immediately to preserve the Web Bluetooth user gesture
+          const ganLib = ganLibModule || await preloadGanLib();
+          if (!ganLib) {
+            throw new Error('Could not load gan-web-bluetooth library.');
+          }
+
+          setCubeDebug('Scanning for GAN cube... Select your cube in the popup.');
 
           const macProvider = async (_device, isFallbackCall) => {
             const saved = (document.getElementById('inputMac').value || localStorage.getItem(STORAGE_KEYS.mac) || '').trim();
@@ -903,6 +951,7 @@
 
           ganConn = await ganLib.connectGanCube(macProvider);
           updateBleUi(true, ganConn.deviceName || 'GAN i4');
+          setCubeDebug(`Connected to ${ganConn.deviceName || 'GAN Cube'}. Twist L/R to test!`);
           showToast(`Paired: ${ganConn.deviceName || 'GAN Cube'}`);
 
           // Request battery level once connected
@@ -918,15 +967,19 @@
             } else if (ev.type === 'DISCONNECT') {
               ganConn = null;
               updateBleUi(false);
+              setCubeDebug('Cube disconnected.');
               showToast('Cube disconnected');
             }
           });
         } catch (err) {
           console.error('GAN BLE error:', err);
-          if (err && String(err).toLowerCase().includes('cancel')) {
+          const errMsg = err && err.message ? err.message : String(err);
+          if (errMsg.toLowerCase().includes('cancel')) {
+            setCubeDebug('Pairing cancelled. Twist a layer on the cube and try again.');
             showToast('Pairing cancelled');
           } else {
-            showToast('Could not pair cube. Check Bluetooth & MAC.');
+            setCubeDebug(`Pairing error: ${errMsg}`, true);
+            showToast('Could not pair cube. See details in modal.');
           }
           updateBleUi(false);
         } finally {
@@ -1952,6 +2005,7 @@
         injectPwaAssets();
         loadPersistence();
         initVersioning();
+        preloadGanLib();
         syncSettingsUI();
         bindEvents();
         resizeCanvas();
