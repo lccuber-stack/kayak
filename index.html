@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rapid Cube" />
+  <meta name="theme-color" content="#071526" />
+  <title>Rapid Cube v1.0.0</title>
+
+  <!-- Tailwind CSS for crisp responsive UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Outfit (arcade display) & Inter (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #071526;
+      --panel-bg: rgba(11, 29, 51, 0.86);
+      --accent-cyan: #22d3ee;
+      --accent-amber: #fbbf24;
+      --accent-coral: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .font-display {
+      font-family: 'Outfit', system-ui, sans-serif;
+    }
+
+    /* Arcade glossy button styling */
+    .arcade-btn {
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .arcade-btn:active,
+    .arcade-btn.is-pressed {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      filter: brightness(1.15);
+    }
+
+    /* Canvas fills its responsive stage */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #0b4f6c;
+    }
+
+    /* Subtle pulse for live BLE status */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .dot-pulse {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    /* Safe area padding for iPhone notch/home bar */
+    .safe-top {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden bg-[#071526]">
+
+  <!-- ==================== TOP HUD BAR ==================== -->
+  <header class="safe-top shrink-0 z-20 w-full px-3 pb-2 bg-[#071526]/95 border-b border-cyan-500/20 backdrop-blur-md">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+
+      <!-- Left: Brand + Score & Multiplier -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Mini Inline SVG Logo -->
+        <div class="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/20 shrink-0">
+          <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none">
+            <path d="M18 4 C23 11 23 25 18 32 C13 25 13 11 18 4 Z" fill="#fb923c" stroke="#fff" stroke-width="1.8"/>
+            <line x1="7" y1="22" x2="29" y2="14" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round"/>
+            <rect x="14.5" y="14.5" width="7" height="7" rx="1.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4"/>
+          </svg>
+        </div>
+
+        <div class="flex items-baseline gap-2.5">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold leading-none">Score</div>
+            <div id="hudScore" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight tabular-nums">0</div>
+          </div>
+
+          <div id="hudComboBadge" class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-300 font-display font-bold text-xs sm:text-sm tabular-nums transition-transform">
+            x1
+          </div>
+
+          <div class="hidden xs:block sm:block">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Best</div>
+            <div id="hudBest" class="font-display text-sm sm:text-base font-bold text-slate-200 leading-tight tabular-nums">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Hull HP Hearts -->
+      <div id="hudHearts" class="flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-900/70 border border-white/10">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Right: Cube BLE, Settings, Update -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- GAN Cube Connect Pill -->
+        <button id="btnCubeModal" class="arcade-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-100">
+          <span id="bleDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="bleLabel" class="hidden sm:inline">GAN Cube</span>
+          <span id="bleMovePill" class="hidden px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 font-mono text-[11px] font-bold"></span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btnSettings" aria-label="Settings" class="arcade-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <!-- Update / Version Button -->
+        <button id="btnUpdate" title="Force reload latest version" class="arcade-btn flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-[11px] font-semibold text-slate-300">
+          <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span id="versionTag">v1.0.0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN GAME STAGE ==================== -->
+  <main class="relative flex-1 w-full overflow-hidden flex items-center justify-center bg-[#062c3e]">
+    <div id="canvasWrapper" class="relative w-full h-full max-w-2xl mx-auto shadow-2xl shadow-black/60 overflow-hidden">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- START / TITLE OVERLAY -->
+      <div id="overlayStart" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/65 backdrop-blur-sm text-center">
+        <div class="w-16 h-16 mb-3 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-xl shadow-cyan-500/30 border border-white/25">
+          <svg viewBox="0 0 48 48" class="w-11 h-11" fill="none">
+            <path d="M24 5 C31 14 31 34 24 43 C17 34 17 14 24 5 Z" fill="#fb923c" stroke="#fff" stroke-width="2.2"/>
+            <line x1="9" y1="30" x2="39" y2="18" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+            <rect x="19" y="19" width="10" height="10" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <h1 class="font-display text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow">
+          RAPID <span class="text-cyan-400">CUBE</span>
+        </h1>
+        <p class="mt-2 max-w-sm text-sm text-cyan-100/85">
+          Twist <span class="font-bold text-white">L</span> &amp; <span class="font-bold text-white">R</span> on your GAN i4 cube to paddle down the rapids, dodge rocks, pass gates, and collect gold.
+        </p>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3 w-full max-w-xs">
+          <button id="btnPlay" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-lg tracking-wide">
+            START RUN
+          </button>
+          <button id="btnStartConnect" class="arcade-btn w-full py-2.5 px-5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-semibold text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
+            </svg>
+            Pair GAN i4 Cube
+          </button>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-300/80">
+          <span id="badgeSteering" class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10">Steering: Arcade</span>
+          <span id="badgeCrash" class="px-2.5 py-1 rounded-full bg-slate-900/80 border border-white/10">Hull: 3 HP</span>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="overlayGameOver" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/75 backdrop-blur-md text-center">
+        <div class="text-xs font-bold uppercase tracking-widest text-rose-400 mb-1">Run Complete</div>
+        <h2 class="font-display text-4xl font-black text-white">CAPSIZED!</h2>
+
+        <div class="mt-4 w-full max-w-xs rounded-2xl bg-slate-900/90 border border-white/10 p-4 grid grid-cols-2 gap-3 text-left">
+          <div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Final Score</div>
+            <div id="goScore" class="font-display text-2xl font-extrabold text-cyan-300 tabular-nums">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Best Score</div>
+            <div id="goBest" class="font-display text-2xl font-extrabold text-amber-300 tabular-nums">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Coins</div>
+            <div id="goCoins" class="font-display text-lg font-bold text-white tabular-nums">0</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-slate-400 uppercase font-semibold">Max Combo</div>
+            <div id="goCombo" class="font-display text-lg font-bold text-white tabular-nums">x1</div>
+          </div>
+        </div>
+
+        <div id="goNewBest" class="hidden mt-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+          NEW HIGH SCORE!
+        </div>
+
+        <div class="mt-5 flex flex-col gap-2.5 w-full max-w-xs">
+          <button id="btnRetry" class="arcade-btn w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-lg tracking-wide">
+            PADDLE AGAIN
+          </button>
+          <button id="btnGoSettings" class="arcade-btn w-full py-2.5 px-5 rounded-2xl bg-slate-800 border border-white/15 text-slate-200 font-semibold text-sm">
+            Settings &amp; Modes
+          </button>
+        </div>
+        <p class="mt-3 text-[11px] text-slate-400">Tip: Press Space or twist U on your cube to quick-restart.</p>
+      </div>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="overlayPause" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center p-5 bg-slate-950/65 backdrop-blur-sm text-center">
+        <h2 class="font-display text-3xl font-black text-white mb-4">PAUSED</h2>
+        <div class="flex flex-col gap-2.5 w-full max-w-[220px]">
+          <button id="btnResume" class="arcade-btn py-3 px-6 rounded-2xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-display font-black text-base">
+            RESUME
+          </button>
+          <button id="btnPauseRestart" class="arcade-btn py-2.5 px-5 rounded-2xl bg-slate-800 border border-white/15 text-slate-200 font-semibold text-sm">
+            Restart Run
+          </button>
+        </div>
+      </div>
+
+      <!-- TOAST MESSAGE (replaces alert) -->
+      <div id="toastBox" class="pointer-events-none fixed sm:absolute top-4 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+        <div id="toastText" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-cyan-400/40 text-cyan-100 text-xs sm:text-sm font-semibold shadow-xl whitespace-nowrap">
+          Notification
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== BOTTOM CONTROL DECK ==================== -->
+  <footer class="safe-bottom shrink-0 z-20 w-full px-3 pt-2.5 bg-[#071526]/95 border-t border-cyan-500/20">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
+      <!-- Left Paddle Touch / Visual Feedback Button -->
+      <button id="btnLeftPaddle" class="arcade-btn flex-1 py-3.5 sm:py-4 px-4 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border border-cyan-400/30 flex items-center justify-center gap-2.5 text-white font-display font-bold text-base sm:text-lg">
+        <span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs sm:text-sm" id="lblLeftFace">L</span>
+        <span>LEFT</span>
+      </button>
+
+      <!-- Center Pause / Quick Action -->
+      <button id="btnCenterAction" aria-label="Pause or Start" class="arcade-btn w-14 h-14 shrink-0 rounded-2xl bg-slate-800 border border-white/15 flex items-center justify-center text-cyan-300">
+        <svg id="iconPause" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="5" width="4" height="14" rx="1.5"></rect>
+          <rect x="14" y="5" width="4" height="14" rx="1.5"></rect>
+        </svg>
+        <svg id="iconPlay" class="hidden w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M7 5.5v13l11-6.5-11-6.5z"></path>
+        </svg>
+      </button>
+
+      <!-- Right Paddle Touch / Visual Feedback Button -->
+      <button id="btnRightPaddle" class="arcade-btn flex-1 py-3.5 sm:py-4 px-4 rounded-2xl bg-gradient-to-b from-slate-700 to-slate-800 border border-cyan-400/30 flex items-center justify-center gap-2.5 text-white font-display font-bold text-base sm:text-lg">
+        <span>RIGHT</span>
+        <span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs sm:text-sm" id="lblRightFace">R</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-[#0b1d33] border border-cyan-400/25 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <h3 class="font-display text-xl font-extrabold text-white">Settings</h3>
+          <p class="text-xs text-slate-400">Customize controls &amp; gameplay rules</p>
+        </div>
+        <button id="btnCloseSettings" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+      </div>
+
+      <div class="p-5 space-y-5 max-h-[75dvh] overflow-y-auto">
+        <!-- Steering Mode -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Steering Physics</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-setting="steering" data-value="arcade" class="setting-opt p-3 rounded-2xl border text-left transition">
+              <div class="font-bold text-sm text-white">Arcade</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Snappy lateral steering &amp; auto-center.</div>
+            </button>
+            <button data-setting="steering" data-value="realistic" class="setting-opt p-3 rounded-2xl border text-left transition">
+              <div class="font-bold text-sm text-white">Realistic</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">True kayak yaw torque. Counter-steer!</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Crash Model -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">Crash Model</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button data-setting="crashMode" data-value="hp3" class="setting-opt p-3 rounded-2xl border text-left transition">
+              <div class="font-bold text-sm text-white">3 Hull HP</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Forgiving for BLE drops. 3 hits.</div>
+            </button>
+            <button data-setting="crashMode" data-value="hardcore" class="setting-opt p-3 rounded-2xl border text-left transition">
+              <div class="font-bold text-sm text-white">Hardcore (+50%)</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">One rock = capsized. Bonus score!</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="space-y-3 pt-1">
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-white/10">
+            <div>
+              <div class="text-sm font-semibold text-white">Invert Left / Right</div>
+              <div class="text-[11px] text-slate-400">Swap paddle direction if preferred</div>
+            </div>
+            <button id="toggleInvert" class="w-12 h-7 rounded-full p-1 transition-colors bg-slate-700 flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-white/10">
+            <div>
+              <div class="text-sm font-semibold text-white">Sound Effects</div>
+              <div class="text-[11px] text-slate-400">Procedural splashes &amp; chimes</div>
+            </div>
+            <button id="toggleSound" class="w-12 h-7 rounded-full p-1 transition-colors bg-cyan-500 flex items-center">
+              <span class="w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Version & Update Info -->
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+          <span>Rapid Cube <strong id="settingsVersion" class="text-cyan-300">v1.0.0</strong></span>
+          <button id="btnResetHighScore" class="text-rose-400 hover:text-rose-300 font-semibold">Reset Best Score</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAN CUBE BLUETOOTH MODAL ==================== -->
+  <div id="modalCube" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-[#0b1d33] border border-cyan-400/25 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <h3 class="font-display text-xl font-extrabold text-white">GAN i4 Smart Cube</h3>
+          <p class="text-xs text-slate-400">Web Bluetooth (Chrome PC / Bluefy iOS)</p>
+        </div>
+        <button id="btnCloseCube" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Connection Status Card -->
+        <div class="p-4 rounded-2xl bg-slate-900/80 border border-white/10 flex items-center justify-between">
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">Status</div>
+            <div id="cubeStatusText" class="font-bold text-white text-sm mt-0.5">Not Connected</div>
+            <div id="cubeBatteryText" class="text-[11px] text-cyan-300 mt-0.5 hidden">Battery: --%</div>
+          </div>
+          <button id="btnConnectCube" class="arcade-btn px-4 py-2.5 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-bold text-sm">
+            Connect
+          </button>
+        </div>
+
+        <!-- Face Mapping & Calibration -->
+        <div class="p-4 rounded-2xl bg-slate-900/60 border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-white">Paddle Face Mapping</div>
+              <div class="text-[11px] text-slate-400">Match how you hold your cube</div>
+            </div>
+            <span id="calStatusBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300">
+              L / R
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnCalibrate" class="arcade-btn py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
+              Auto-Detect L/R
+            </button>
+            <button id="btnPresetLR" class="arcade-btn py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200">
+              Reset to L / R
+            </button>
+          </div>
+          <div id="calPrompt" class="hidden p-2.5 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-200 text-xs font-semibold text-center">
+            Twist your LEFT hand face now...
+          </div>
+        </div>
+
+        <!-- Saved MAC Address (for Bluefy / Chrome fallback) -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/50 border border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="inputMac" class="text-xs font-semibold text-slate-300">Cube MAC Address (Optional / iOS Bluefy)</label>
+          </div>
+          <div class="flex gap-2">
+            <input id="inputMac" type="text" placeholder="XX:XX:XX:XX:XX:XX" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+            <button id="btnSaveMac" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-white/10">Save</button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Some GAN cubes require their MAC address for AES decryption when the browser cannot read it automatically. Find it in CubeStation or a BLE scanner.
+          </p>
+        </div>
+
+        <!-- Live Move Monitor -->
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950/70 border border-white/5 text-xs">
+          <span class="text-slate-400">Last Cube Move:</span>
+          <span id="cubeLastMove" class="font-mono font-bold text-cyan-300">--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAC ADDRESS PROMPT MODAL (No native prompt()) ==================== -->
+  <div id="modalMacPrompt" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl bg-[#0b1d33] border border-amber-400/40 p-5 shadow-2xl space-y-4">
+      <h3 class="font-display text-lg font-extrabold text-white">Enter Cube MAC Address</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Your browser couldn't auto-detect the GAN cube's MAC address (required for encryption). Enter it once in <span class="font-mono text-amber-300">AA:BB:CC:DD:EE:FF</span> format:
+      </p>
+      <input id="macPromptInput" type="text" placeholder="AA:BB:CC:DD:EE:FF" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-cyan-400/40 text-sm font-mono text-white uppercase focus:outline-none" />
+      <div class="flex gap-2">
+        <button id="btnMacCancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-semibold text-sm">Cancel</button>
+        <button id="btnMacConfirm" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * 1. VERSIONING, AUTO-UPDATE & PWA ICON/MANIFEST GENERATOR
+       * ========================================================================= */
+      const APP_VERSION = '1.0.0';
+      const STORAGE_KEYS = {
+        version: 'rapid_cube_version',
+        highScore: 'rapid_cube_highscore_v1',
+        settings: 'rapid_cube_settings_v1',
+        mac: 'rapid_cube_gan_mac'
+      };
+
+      /**
+       * Generates a crisp 512x512 arcade app icon on an offscreen canvas and
+       * injects favicon, apple-touch-icon, and a dynamic standalone PWA manifest.
+       */
+      function injectPwaAssets() {
+        try {
+          const size = 512;
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+
+          // Rounded background gradient
+          const grad = ctx.createLinearGradient(0, 0, size, size);
+          grad.addColorStop(0, '#0ea5e9');
+          grad.addColorStop(0.55, '#0369a1');
+          grad.addColorStop(1, '#071526');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(0, 0, size, size, 112);
+          ctx.fill();
+
+          // Stylized river waves
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 18;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 3; i++) {
+            const xOff = 120 + i * 135;
+            ctx.beginPath();
+            ctx.moveTo(xOff, 70);
+            ctx.quadraticCurveTo(xOff - 35, 256, xOff + 15, 442);
+            ctx.stroke();
+          }
+
+          // Kayak hull
+          ctx.save();
+          ctx.translate(256, 256);
+          ctx.rotate(-0.18);
+          ctx.fillStyle = '#fb923c';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 16;
+          ctx.beginPath();
+          ctx.moveTo(0, -175);
+          ctx.quadraticCurveTo(78, -60, 68, 60);
+          ctx.quadraticCurveTo(45, 145, 0, 175);
+          ctx.quadraticCurveTo(-45, 145, -68, 60);
+          ctx.quadraticCurveTo(-78, -60, 0, -175);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Paddle shaft & blades
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 22;
+          ctx.beginPath();
+          ctx.moveTo(-165, 55);
+          ctx.lineTo(165, -55);
+          ctx.stroke();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.ellipse(-168, 56, 36, 18, -0.32, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(168, -56, 36, 18, -0.32, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Mini 3x3 speedcube cockpit badge
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.roundRect(-48, -48, 96, 96, 18);
+          ctx.fill();
+          ctx.stroke();
+
+          const cubeColors = ['#22c55e', '#facc15', '#3b82f6', '#ef4444', '#ffffff', '#fb923c', '#38bdf8', '#22c55e', '#facc15'];
+          for (let r = 0; r < 3; r++) {
+            for (let col = 0; col < 3; col++) {
+              ctx.fillStyle = cubeColors[r * 3 + col];
+              ctx.beginPath();
+              ctx.roundRect(-34 + col * 24, -34 + r * 24, 19, 19, 4);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+
+          const iconDataUrl = c.toDataURL('image/png');
+
+          // Inject Favicon & Apple Touch Icon
+          const addLink = (rel, href, sizes) => {
+            const link = document.createElement('link');
+            link.rel = rel;
+            link.href = href;
+            if (sizes) link.sizes = sizes;
+            document.head.appendChild(link);
+          };
+          addLink('icon', iconDataUrl, '512x512');
+          addLink('apple-touch-icon', iconDataUrl, '512x512');
+
+          // Inject Dynamic Web App Manifest for Chrome Standalone Install
+          const manifest = {
+            name: 'Rapid Cube',
+            short_name: 'Rapid Cube',
+            description: 'Arcade river kayaking controlled by a GAN i4 speedcube.',
+            start_url: window.location.href.split('?')[0],
+            display: 'standalone',
+            orientation: 'portrait-primary',
+            background_color: '#071526',
+            theme_color: '#071526',
+            icons: [
+              { src: iconDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          addLink('manifest', URL.createObjectURL(blob));
+        } catch (err) {
+          console.warn('PWA asset injection skipped:', err);
+        }
+      }
+
+      /**
+       * Checks stored version on startup and handles clean cache-busting updates.
+       */
+      function initVersioning() {
+        document.getElementById('versionTag').textContent = `v${APP_VERSION}`;
+        document.getElementById('settingsVersion').textContent = `v${APP_VERSION}`;
+
+        const prevVersion = localStorage.getItem(STORAGE_KEYS.version);
+        if (prevVersion && prevVersion !== APP_VERSION) {
+          showToast(`Updated to v${APP_VERSION}!`);
+        }
+        localStorage.setItem(STORAGE_KEYS.version, APP_VERSION);
+
+        // Clean cache-busting query param from address bar after reload
+        if (window.location.search.includes('refresh=')) {
+          try {
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch (_) {}
+        }
+      }
+
+      /**
+       * Forces a fresh reload of the page to fetch the latest version.
+       */
+      async function forceAppUpdate() {
+        showToast('Checking for latest version...');
+        try {
+          if ('caches' in window) {
+            const names = await caches.keys();
+            await Promise.all(names.map((n) => caches.delete(n)));
+          }
+        } catch (_) {}
+        const base = window.location.href.split('?')[0];
+        setTimeout(() => {
+          window.location.replace(`${base}?refresh=${Date.now()}`);
+        }, 250);
+      }
+
+      /* =========================================================================
+       * 2. SETTINGS & STATE PERSISTENCE
+       * ========================================================================= */
+      const defaultSettings = {
+        steering: 'arcade',      // 'arcade' | 'realistic'
+        crashMode: 'hp3',        // 'hp3' | 'hardcore'
+        invertLR: false,
+        sound: true,
+        leftFace: 'L',
+        rightFace: 'R'
+      };
+
+      let settings = { ...defaultSettings };
+      let highScore = 0;
+
+      function loadPersistence() {
+        try {
+          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
+          settings = { ...defaultSettings, ...savedSettings };
+          highScore = parseInt(localStorage.getItem(STORAGE_KEYS.highScore) || '0', 10) || 0;
+          const savedMac = localStorage.getItem(STORAGE_KEYS.mac) || '';
+          document.getElementById('inputMac').value = savedMac;
+        } catch (_) {}
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+        } catch (_) {}
+        syncSettingsUI();
+      }
+
+      function saveHighScore(val) {
+        highScore = Math.max(highScore, Math.floor(val));
+        try {
+          localStorage.setItem(STORAGE_KEYS.highScore, String(highScore));
+        } catch (_) {}
+        document.getElementById('hudBest').textContent = highScore;
+      }
+
+      /* =========================================================================
+       * 3. PROCEDURAL WEB AUDIO ENGINE (Zero external sound URLs)
+       * ========================================================================= */
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!settings.sound) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSplashSound(powerBoost = false) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const duration = powerBoost ? 0.19 : 0.13;
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(powerBoost ? 1100 : 780, now);
+        filter.frequency.exponentialRampToValueAtTime(320, now + duration);
+        filter.Q.value = 1.4;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(powerBoost ? 0.24 : 0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      function playTone(freq, endFreq, duration, type = 'sine', volume = 0.15) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playCoinSound(combo = 1) {
+        const base = 580 + Math.min(combo, 8) * 55;
+        playTone(base, base * 1.45, 0.14, 'triangle', 0.16);
+      }
+
+      function playGateSound() {
+        playTone(523.25, 659.25, 0.12, 'triangle', 0.15);
+        setTimeout(() => playTone(659.25, 1046.5, 0.18, 'triangle', 0.15), 80);
+      }
+
+      function playNearMissSound() {
+        playTone(420, 760, 0.12, 'sine', 0.1);
+      }
+
+      function playCrashSound() {
+        playTone(165, 48, 0.28, 'sawtooth', 0.22);
+      }
+
+      /* =========================================================================
+       * 4. UI TOAST & MODAL HELPERS
+       * ========================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        document.getElementById('toastText').textContent = msg;
+        box.classList.remove('opacity-0');
+        box.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          box.classList.remove('opacity-100');
+          box.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function syncSettingsUI() {
+        // Highlight selected option cards
+        document.querySelectorAll('.setting-opt').forEach((btn) => {
+          const key = btn.dataset.setting;
+          const val = btn.dataset.value;
+          const active = settings[key] === val;
+          btn.classList.toggle('bg-cyan-500/20', active);
+          btn.classList.toggle('border-cyan-400', active);
+          btn.classList.toggle('bg-slate-900/70', !active);
+          btn.classList.toggle('border-white/10', !active);
+        });
+
+        // Toggle switches
+        const setToggle = (id, on) => {
+          const el = document.getElementById(id);
+          const knob = el.querySelector('span');
+          el.classList.toggle('bg-cyan-500', on);
+          el.classList.toggle('bg-slate-700', !on);
+          knob.classList.toggle('translate-x-5', on);
+        };
+        setToggle('toggleInvert', settings.invertLR);
+        setToggle('toggleSound', settings.sound);
+
+        // Badges & paddle labels
+        document.getElementById('badgeSteering').textContent =
+          `Steering: ${settings.steering === 'arcade' ? 'Arcade' : 'Realistic'}`;
+        document.getElementById('badgeCrash').textContent =
+          `Hull: ${settings.crashMode === 'hp3' ? '3 HP' : 'Hardcore (+50%)'}`;
+
+        const lFace = settings.invertLR ? settings.rightFace : settings.leftFace;
+        const rFace = settings.invertLR ? settings.leftFace : settings.rightFace;
+        document.getElementById('lblLeftFace').textContent = lFace;
+        document.getElementById('lblRightFace').textContent = rFace;
+        document.getElementById('calStatusBadge').textContent = `${settings.leftFace} / ${settings.rightFace}`;
+
+        renderHearts();
+      }
+
+      /* =========================================================================
+       * 5. GAN i4 SMART CUBE WEB BLUETOOTH INTEGRATION
+       * ========================================================================= */
+      let ganConn = null;
+      let calibrationStep = 0; // 0 = off, 1 = wait left face, 2 = wait right face
+
+      /**
+       * Custom non-blocking modal prompt for cube MAC address (never uses window.prompt).
+       */
+      function requestMacFromModal() {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('modalMacPrompt');
+          const input = document.getElementById('macPromptInput');
+          const btnConfirm = document.getElementById('btnMacConfirm');
+          const btnCancel = document.getElementById('btnMacCancel');
+
+          input.value = localStorage.getItem(STORAGE_KEYS.mac) || '';
+          modal.classList.remove('hidden');
+          input.focus();
+
+          const cleanup = () => {
+            modal.classList.add('hidden');
+            btnConfirm.onclick = null;
+            btnCancel.onclick = null;
+          };
+
+          btnConfirm.onclick = () => {
+            const val = input.value.trim().toUpperCase();
+            if (val) localStorage.setItem(STORAGE_KEYS.mac, val);
+            document.getElementById('inputMac').value = val;
+            cleanup();
+            resolve(val || null);
+          };
+
+          btnCancel.onclick = () => {
+            cleanup();
+            resolve(null);
+          };
+        });
+      }
+
+      function updateBleUi(connected, deviceName = '', battery = null) {
+        const dot = document.getElementById('bleDot');
+        const label = document.getElementById('bleLabel');
+        const statusText = document.getElementById('cubeStatusText');
+        const batText = document.getElementById('cubeBatteryText');
+        const btnConnect = document.getElementById('btnConnectCube');
+
+        if (connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 dot-pulse';
+          label.textContent = battery !== null ? `${battery}%` : 'Paired';
+          statusText.textContent = deviceName || 'GAN Smart Cube Connected';
+          if (battery !== null) {
+            batText.textContent = `Battery: ${battery}%`;
+            batText.classList.remove('hidden');
+          }
+          btnConnect.textContent = 'Disconnect';
+          btnConnect.className = 'arcade-btn px-4 py-2.5 rounded-xl bg-rose-500/90 text-white font-bold text-sm';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          label.textContent = 'GAN Cube';
+          statusText.textContent = 'Not Connected';
+          batText.classList.add('hidden');
+          document.getElementById('bleMovePill').classList.add('hidden');
+          btnConnect.textContent = 'Connect';
+          btnConnect.className = 'arcade-btn px-4 py-2.5 rounded-xl bg-gradient-to-b from-cyan-400 to-cyan-600 text-slate-950 font-bold text-sm';
+        }
+      }
+
+      async function connectGanCubeFlow() {
+        if (ganConn) {
+          try { await ganConn.disconnect(); } catch (_) {}
+          ganConn = null;
+          updateBleUi(false);
+          showToast('GAN Cube disconnected');
+          return;
+        }
+
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth not available. Use Chrome (PC) or Bluefy (iOS).');
+          return;
+        }
+
+        const btnConnect = document.getElementById('btnConnectCube');
+        btnConnect.textContent = 'Pairing...';
+        btnConnect.disabled = true;
+
+        try {
+          // Dynamically load gan-web-bluetooth (supports GAN Gen2 / Gen3 / Gen4 including i4)
+          const ganLib = await import('https://esm.sh/gan-web-bluetooth@3.1.1');
+
+          const macProvider = async (_device, isFallbackCall) => {
+            const saved = (document.getElementById('inputMac').value || localStorage.getItem(STORAGE_KEYS.mac) || '').trim();
+            if (saved && /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(saved)) {
+              return saved;
+            }
+            if (isFallbackCall) {
+              return await requestMacFromModal();
+            }
+            return null;
+          };
+
+          ganConn = await ganLib.connectGanCube(macProvider);
+          updateBleUi(true, ganConn.deviceName || 'GAN i4');
+          showToast(`Paired: ${ganConn.deviceName || 'GAN Cube'}`);
+
+          // Request battery level once connected
+          try {
+            await ganConn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
+          } catch (_) {}
+
+          ganConn.events$.subscribe((ev) => {
+            if (ev.type === 'MOVE') {
+              handleCubeMove(ev.move);
+            } else if (ev.type === 'BATTERY') {
+              updateBleUi(true, ganConn?.deviceName || 'GAN i4', ev.batteryLevel);
+            } else if (ev.type === 'DISCONNECT') {
+              ganConn = null;
+              updateBleUi(false);
+              showToast('Cube disconnected');
+            }
+          });
+        } catch (err) {
+          console.error('GAN BLE error:', err);
+          if (err && String(err).toLowerCase().includes('cancel')) {
+            showToast('Pairing cancelled');
+          } else {
+            showToast('Could not pair cube. Check Bluetooth & MAC.');
+          }
+          updateBleUi(false);
+        } finally {
+          btnConnect.disabled = false;
+        }
+      }
+
+      /**
+       * Processes incoming GAN cube move notation (e.g. "L", "L'", "R", "R'", "U", "U'").
+       */
+      function handleCubeMove(moveStr) {
+        if (!moveStr) return;
+        const baseFace = moveStr.replace("'", '').replace('2', '').toUpperCase();
+
+        // Update live move indicators
+        document.getElementById('cubeLastMove').textContent = moveStr;
+        const pill = document.getElementById('bleMovePill');
+        pill.textContent = moveStr;
+        pill.classList.remove('hidden');
+
+        // Handle 2-step face calibration if active
+        if (calibrationStep === 1) {
+          settings.leftFace = baseFace;
+          calibrationStep = 2;
+          document.getElementById('calPrompt').textContent = `Left = ${baseFace}. Now twist your RIGHT hand face...`;
+          saveSettings();
+          return;
+        } else if (calibrationStep === 2) {
+          if (baseFace === settings.leftFace) {
+            showToast('Pick a different face for Right!');
+            return;
+          }
+          settings.rightFace = baseFace;
+          calibrationStep = 0;
+          document.getElementById('calPrompt').classList.add('hidden');
+          saveSettings();
+          showToast(`Calibrated: Left=${settings.leftFace}, Right=${settings.rightFace}`);
+          return;
+        }
+
+        // Quick restart / start with U face when on Start or Game Over screen
+        if (baseFace === 'U' && (game.state === 'start' || game.state === 'gameover')) {
+          startGame();
+          return;
+        }
+
+        // Map cube face to paddle stroke
+        if (baseFace === settings.leftFace) {
+          triggerPaddle('left');
+        } else if (baseFace === settings.rightFace) {
+          triggerPaddle('right');
+        }
+      }
+
+      /* =========================================================================
+       * 6. GAME ENGINE & RIVER PHYSICS (v1.0.0)
+       * ========================================================================= */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const game = {
+        state: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        width: 480,
+        height: 760,
+        bankWidth: 46,
+        score: 0,
+        coins: 0,
+        combo: 1,
+        maxCombo: 1,
+        comboTimer: 0,
+        hp: 3,
+        maxHp: 3,
+        speed: 255, // pixels per second downward flow
+        distance: 0,
+        shakeTime: 0,
+        shakeIntensity: 0,
+        invulnTimer: 0,
+        spawnTimer: 0,
+        gateTimer: 4.5,
+        currentTimer: 6.0,
+        lastTime: 0,
+        lastStrokeSide: null,
+        lastStrokeTime: 0,
+
+        kayak: {
+          x: 240,
+          y: 560,
+          vx: 0,
+          angle: 0,        // radians, 0 = pointing straight up
+          angVel: 0,
+          paddleAnimL: 0,  // 0..1 stroke animation
+          paddleAnimR: 0,
+          boostTimer: 0
+        },
+
+        obstacles: [],
+        collectibles: [],
+        gates: [],
+        currents: [],
+        particles: [],
+        floats: [],
+        waterLines: []
+      };
+
+      function resizeCanvas() {
+        const wrapper = document.getElementById('canvasWrapper');
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        game.width = Math.max(300, Math.floor(rect.width));
+        game.height = Math.max(400, Math.floor(rect.height));
+        game.bankWidth = Math.max(28, Math.floor(game.width * 0.095));
+
+        canvas.width = Math.floor(game.width * dpr);
+        canvas.height = Math.floor(game.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Keep kayak within river bounds on resize
+        game.kayak.y = game.height * 0.74;
+        const minX = game.bankWidth + 24;
+        const maxX = game.width - game.bankWidth - 24;
+        if (game.state === 'start') {
+          game.kayak.x = game.width / 2;
+        } else {
+          game.kayak.x = Math.max(minX, Math.min(maxX, game.kayak.x));
+        }
+
+        initWaterLines();
+        render();
+      }
+
+      function initWaterLines() {
+        game.waterLines = [];
+        for (let i = 0; i < 28; i++) {
+          game.waterLines.push({
+            x: game.bankWidth + Math.random() * (game.width - game.bankWidth * 2),
+            y: Math.random() * game.height,
+            len: 24 + Math.random() * 44,
+            speedMult: 0.75 + Math.random() * 0.5,
+            alpha: 0.12 + Math.random() * 0.18
+          });
+        }
+      }
+
+      function renderHearts() {
+        const container = document.getElementById('hudHearts');
+        container.innerHTML = '';
+        const total = settings.crashMode === 'hardcore' ? 1 : 3;
+        const current = game.state === 'playing' || game.state === 'paused' ? game.hp : total;
+
+        for (let i = 0; i < total; i++) {
+          const filled = i < current;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('class', `w-4 h-4 sm:w-5 sm:h-5 transition-transform ${filled ? 'text-rose-500 scale-100' : 'text-slate-600 scale-90 opacity-40'}`);
+          svg.setAttribute('fill', 'currentColor');
+          svg.innerHTML = '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>';
+          container.appendChild(svg);
+        }
+      }
+
+      function updateHud() {
+        document.getElementById('hudScore').textContent = Math.floor(game.score);
+        document.getElementById('hudBest').textContent = Math.max(highScore, Math.floor(game.score));
+        const badge = document.getElementById('hudComboBadge');
+        badge.textContent = `x${game.combo}`;
+        badge.classList.toggle('scale-110', game.combo > 1);
+      }
+
+      function spawnFloatingText(x, y, text, color = '#fde047') {
+        game.floats.push({ x, y, text, color, life: 1.0, vy: -48 });
+      }
+
+      function spawnSplashParticles(x, y, count = 8, color = 'rgba(224, 242, 254, 0.9)') {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 35 + Math.random() * 95;
+          game.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd + game.speed * 0.25,
+            r: 2.2 + Math.random() * 3.8,
+            life: 0.45 + Math.random() * 0.3,
+            maxLife: 0.75,
+            color
+          });
+        }
+      }
+
+      /**
+       * Core paddle stroke handler (called by GAN Cube, Keyboard, or Touch buttons).
+       */
+      function triggerPaddle(rawSide) {
+        if (game.state !== 'playing') return;
+
+        // Apply optional inversion
+        const side = settings.invertLR ? (rawSide === 'left' ? 'right' : 'left') : rawSide;
+
+        // Flash bottom UI button for tactile visual feedback
+        const btn = document.getElementById(rawSide === 'left' ? 'btnLeftPaddle' : 'btnRightPaddle');
+        btn.classList.add('is-pressed');
+        setTimeout(() => btn.classList.remove('is-pressed'), 110);
+
+        // Detect rapid double-stroke ("TPS Power Stroke")
+        const now = performance.now();
+        const isPowerStroke = (game.lastStrokeSide === side && (now - game.lastStrokeTime) < 340);
+        game.lastStrokeSide = side;
+        game.lastStrokeTime = now;
+
+        const power = isPowerStroke ? 1.32 : 1.0;
+        const k = game.kayak;
+
+        if (settings.steering === 'arcade') {
+          // Intuitive Arcade Steering: Left stroke moves left, Right stroke moves right
+          const dir = side === 'left' ? -1 : 1;
+          k.vx += dir * 230 * power;
+          k.vx = Math.max(-390, Math.min(390, k.vx));
+          k.angle = Math.max(-0.48, Math.min(0.48, k.angle + dir * 0.16));
+        } else {
+          // Realistic Kayak Physics: Left paddle stroke creates clockwise (rightward) yaw torque
+          const yawDir = side === 'left' ? 1 : -1;
+          k.angVel += yawDir * 2.4 * power;
+          k.angVel = Math.max(-4.2, Math.min(4.2, k.angVel));
+          // Also add forward thrust along current kayak heading
+          k.vx += Math.sin(k.angle) * 165 * power;
+        }
+
+        if (isPowerStroke) {
+          k.boostTimer = 0.28;
+        }
+
+        // Trigger paddle visual animation & splash
+        if (side === 'left') {
+          k.paddleAnimL = 1.0;
+          spawnSplashParticles(k.x - 24, k.y + 6, isPowerStroke ? 11 : 6);
+        } else {
+          k.paddleAnimR = 1.0;
+          spawnSplashParticles(k.x + 24, k.y + 6, isPowerStroke ? 11 : 6);
+        }
+
+        playSplashSound(isPowerStroke);
+      }
+
+      function startGame() {
+        ensureAudio();
+        game.state = 'playing';
+        game.score = 0;
+        game.coins = 0;
+        game.combo = 1;
+        game.maxCombo = 1;
+        game.comboTimer = 0;
+        game.maxHp = settings.crashMode === 'hardcore' ? 1 : 3;
+        game.hp = game.maxHp;
+        game.speed = 250;
+        game.distance = 0;
+        game.invulnTimer = 0;
+        game.shakeTime = 0;
+        game.spawnTimer = 0.7;
+        game.gateTimer = 5.0;
+        game.currentTimer = 7.0;
+
+        game.kayak.x = game.width / 2;
+        game.kayak.y = game.height * 0.74;
+        game.kayak.vx = 0;
+        game.kayak.angle = 0;
+        game.kayak.angVel = 0;
+        game.kayak.paddleAnimL = 0;
+        game.kayak.paddleAnimR = 0;
+        game.kayak.boostTimer = 0;
+
+        game.obstacles = [];
+        game.collectibles = [];
+        game.gates = [];
+        game.currents = [];
+        game.particles = [];
+        game.floats = [];
+
+        document.getElementById('overlayStart').classList.add('hidden');
+        document.getElementById('overlayGameOver').classList.add('hidden');
+        document.getElementById('overlayPause').classList.add('hidden');
+        document.getElementById('iconPause').classList.remove('hidden');
+        document.getElementById('iconPlay').classList.add('hidden');
+
+        renderHearts();
+        updateHud();
+      }
+
+      function togglePause() {
+        if (game.state === 'playing') {
+          game.state = 'paused';
+          document.getElementById('overlayPause').classList.remove('hidden');
+          document.getElementById('iconPause').classList.add('hidden');
+          document.getElementById('iconPlay').classList.remove('hidden');
+        } else if (game.state === 'paused') {
+          game.state = 'playing';
+          document.getElementById('overlayPause').classList.add('hidden');
+          document.getElementById('iconPause').classList.remove('hidden');
+          document.getElementById('iconPlay').classList.add('hidden');
+          game.lastTime = performance.now();
+        } else if (game.state === 'start' || game.state === 'gameover') {
+          startGame();
+        }
+      }
+
+      function triggerGameOver() {
+        game.state = 'gameover';
+        const finalScore = Math.floor(game.score);
+        const isNewBest = finalScore > highScore && finalScore > 0;
+        if (isNewBest) saveHighScore(finalScore);
+
+        document.getElementById('goScore').textContent = finalScore;
+        document.getElementById('goBest').textContent = highScore;
+        document.getElementById('goCoins').textContent = game.coins;
+        document.getElementById('goCombo').textContent = `x${game.maxCombo}`;
+        document.getElementById('goNewBest').classList.toggle('hidden', !isNewBest);
+
+        document.getElementById('overlayGameOver').classList.remove('hidden');
+        document.getElementById('iconPause').classList.add('hidden');
+        document.getElementById('iconPlay').classList.remove('hidden');
+      }
+
+      function spawnWave() {
+        const playableMin = game.bankWidth + 32;
+        const playableMax = game.width - game.bankWidth - 32;
+        const span = playableMax - playableMin;
+
+        // Spawn 1 or 2 obstacles depending on speed
+        const count = (game.speed > 340 && Math.random() < 0.45) ? 2 : 1;
+        const placedX = [];
+
+        for (let i = 0; i < count; i++) {
+          const isLog = Math.random() < 0.28;
+          const x = playableMin + Math.random() * span;
+
+          // Ensure enough navigable gap between obstacles
+          if (placedX.some((px) => Math.abs(px - x) < 92)) continue;
+          placedX.push(x);
+
+          if (isLog) {
+            game.obstacles.push({
+              type: 'log',
+              x,
+              y: -50 - i * 45,
+              w: 68 + Math.random() * 28,
+              h: 20,
+              rot: (Math.random() - 0.5) * 0.45,
+              r: 26,
+              nearMissed: false,
+              hit: false
+            });
+          } else {
+            const r = 18 + Math.random() * 14;
+            // Generate jagged polygon offsets once
+            const verts = [];
+            const pts = 7;
+            for (let p = 0; p < pts; p++) {
+              const a = (p / pts) * Math.PI * 2;
+              const rad = r * (0.82 + Math.random() * 0.3);
+              verts.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad });
+            }
+            game.obstacles.push({
+              type: 'rock',
+              x,
+              y: -45 - i * 40,
+              r,
+              verts,
+              nearMissed: false,
+              hit: false
+            });
+          }
+        }
+
+        // Spawn an inviting arc of 2-3 coins away from the rocks
+        if (Math.random() < 0.72) {
+          let cx = playableMin + Math.random() * span;
+          if (placedX.length && Math.abs(cx - placedX[0]) < 65) {
+            cx = placedX[0] > game.width / 2 ? playableMin + 28 : playableMax - 28;
+          }
+          const coinCount = 2 + (Math.random() < 0.4 ? 1 : 0);
+          for (let c = 0; c < coinCount; c++) {
+            game.collectibles.push({
+              x: Math.max(playableMin, Math.min(playableMax, cx + Math.sin(c * 0.7) * 16)),
+              y: -35 - c * 42,
+              r: 11,
+              collected: false,
+              bob: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      function spawnFlowGate() {
+        const playableMin = game.bankWidth + 55;
+        const playableMax = game.width - game.bankWidth - 55;
+        const gateWidth = Math.max(82, Math.min(115, game.width * 0.25));
+        const cx = playableMin + gateWidth / 2 + Math.random() * Math.max(10, (playableMax - playableMin - gateWidth));
+
+        game.gates.push({
+          x: cx,
+          y: -40,
+          w: gateWidth,
+          passed: false
+        });
+      }
+
+      function spawnCurrentStream() {
+        const playableMin = game.bankWidth + 45;
+        const playableMax = game.width - game.bankWidth - 45;
+        const x = playableMin + Math.random() * (playableMax - playableMin);
+        const pushDir = Math.random() < 0.5 ? -1 : 1;
+        game.currents.push({
+          x,
+          y: -160,
+          w: 72,
+          h: 210,
+          push: pushDir * 115
+        });
+      }
+
+      function addScore(points) {
+        const modeMult = settings.crashMode === 'hardcore' ? 1.5 : 1.0;
+        game.score += points * game.combo * modeMult;
+      }
+
+      function bumpCombo() {
+        game.combo = Math.min(8, game.combo + 1);
+        game.maxCombo = Math.max(game.maxCombo, game.combo);
+        game.comboTimer = 4.5;
+      }
+
+      function handleObstacleHit(obs) {
+        if (game.invulnTimer > 0 || obs.hit) return;
+        obs.hit = true;
+        game.hp -= 1;
+        game.combo = 1;
+        game.comboTimer = 0;
+        game.shakeTime = 0.28;
+        game.shakeIntensity = 9;
+        game.invulnTimer = 1.4;
+
+        // Bounce kayak away from rock
+        const pushDir = game.kayak.x < obs.x ? -1 : 1;
+        game.kayak.vx = pushDir * 210;
+
+        spawnSplashParticles(game.kayak.x, game.kayak.y, 16, '#fb7185');
+        spawnFloatingText(game.kayak.x, game.kayak.y - 24, 'OUCH!', '#fb7185');
+        playCrashSound();
+        renderHearts();
+
+        if (game.hp <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      function update(dt) {
+        // Animate ambient water lines even on start screen
+        const activeSpeed = game.state === 'playing'
+          ? game.speed + (game.kayak.boostTimer > 0 ? 75 : 0)
+          : 95;
+
+        for (const wl of game.waterLines) {
+          wl.y += activeSpeed * wl.speedMult * dt;
+          if (wl.y > game.height + 50) {
+            wl.y = -50;
+            wl.x = game.bankWidth + Math.random() * (game.width - game.bankWidth * 2);
+          }
+        }
+
+        if (game.state !== 'playing') return;
+
+        // Gradually ramp river speed for arcade tension
+        game.speed = Math.min(470, game.speed + dt * 5.2);
+        game.distance += activeSpeed * dt;
+        game.score += (activeSpeed * dt * 0.045) * (settings.crashMode === 'hardcore' ? 1.5 : 1.0);
+
+        if (game.invulnTimer > 0) game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+        if (game.shakeTime > 0) game.shakeTime = Math.max(0, game.shakeTime - dt);
+        if (game.kayak.boostTimer > 0) game.kayak.boostTimer = Math.max(0, game.kayak.boostTimer - dt);
+
+        if (game.combo > 1) {
+          game.comboTimer -= dt;
+          if (game.comboTimer <= 0) {
+            game.combo = 1;
+          }
+        }
+
+        // Kayak physics
+        const k = game.kayak;
+        k.paddleAnimL = Math.max(0, k.paddleAnimL - dt * 4.5);
+        k.paddleAnimR = Math.max(0, k.paddleAnimR - dt * 4.5);
+
+        if (settings.steering === 'arcade') {
+          // Smooth water drag + gentle auto-straightening
+          k.vx *= Math.pow(0.06, dt);
+          k.angle += (k.vx * 0.0011 - k.angle) * Math.min(1, dt * 8);
+        } else {
+          // Realistic yaw dynamics
+          k.angVel *= Math.pow(0.14, dt);
+          k.angle += k.angVel * dt;
+          k.angle = Math.max(-0.85, Math.min(0.85, k.angle));
+          // Heading steadily drives lateral movement
+          k.vx += Math.sin(k.angle) * 320 * dt;
+          k.vx *= Math.pow(0.18, dt);
+        }
+
+        // Apply active river current push
+        for (const cur of game.currents) {
+          cur.y += activeSpeed * 0.92 * dt;
+          if (Math.abs(k.x - cur.x) < cur.w * 0.5 && Math.abs(k.y - cur.y) < cur.h * 0.5) {
+            k.vx += cur.push * dt * 2.2;
+          }
+        }
+        game.currents = game.currents.filter((c) => c.y < game.height + 160);
+
+        k.x += k.vx * dt;
+
+        // Riverbank collision bounce
+        const minX = game.bankWidth + 20;
+        const maxX = game.width - game.bankWidth - 20;
+        if (k.x < minX) {
+          k.x = minX;
+          k.vx = Math.abs(k.vx) * 0.45;
+          if (settings.steering === 'realistic') k.angle = Math.max(0.08, k.angle);
+        } else if (k.x > maxX) {
+          k.x = maxX;
+          k.vx = -Math.abs(k.vx) * 0.45;
+          if (settings.steering === 'realistic') k.angle = Math.min(-0.08, k.angle);
+        }
+
+        // Spawning timers
+        game.spawnTimer -= dt;
+        if (game.spawnTimer <= 0) {
+          spawnWave();
+          game.spawnTimer = Math.max(0.58, 1.38 - (game.speed - 250) / 360);
+        }
+
+        game.gateTimer -= dt;
+        if (game.gateTimer <= 0) {
+          spawnFlowGate();
+          game.gateTimer = 6.5 + Math.random() * 3.5;
+        }
+
+        game.currentTimer -= dt;
+        if (game.currentTimer <= 0) {
+          spawnCurrentStream();
+          game.currentTimer = 7.5 + Math.random() * 4.0;
+        }
+
+        // Update Obstacles & Collisions + Near-Misses
+        for (const obs of game.obstacles) {
+          obs.y += activeSpeed * dt;
+          const dx = k.x - obs.x;
+          const dy = k.y - obs.y;
+          const dist = Math.hypot(dx, dy);
+          const hitRadius = obs.r + 14;
+
+          if (dist < hitRadius) {
+            handleObstacleHit(obs);
+          } else if (!obs.nearMissed && !obs.hit && obs.y > k.y + 10 && dist < hitRadius + 30) {
+            obs.nearMissed = true;
+            addScore(25);
+            bumpCombo();
+            spawnFloatingText(k.x, k.y - 26, 'NEAR MISS +25', '#38bdf8');
+            playNearMissSound();
+          }
+        }
+        game.obstacles = game.obstacles.filter((o) => o.y < game.height + 80);
+
+        // Update Coins
+        for (const coin of game.collectibles) {
+          coin.y += activeSpeed * dt;
+          coin.bob += dt * 5;
+          if (!coin.collected) {
+            const dist = Math.hypot(k.x - coin.x, k.y - coin.y);
+            if (dist < coin.r + 22) {
+              coin.collected = true;
+              game.coins += 1;
+              addScore(20);
+              game.comboTimer = Math.max(game.comboTimer, 3.8);
+              spawnSplashParticles(coin.x, coin.y, 7, '#fde047');
+              spawnFloatingText(coin.x, coin.y - 12, `+${Math.round(20 * game.combo)}`, '#fde047');
+              playCoinSound(game.combo);
+            }
+          }
+        }
+        game.collectibles = game.collectibles.filter((c) => !c.collected && c.y < game.height + 50);
+
+        // Update Slalom Flow Gates
+        for (const gate of game.gates) {
+          gate.y += activeSpeed * dt;
+          if (!gate.passed && gate.y >= k.y) {
+            gate.passed = true;
+            if (Math.abs(k.x - gate.x) < gate.w * 0.5) {
+              bumpCombo();
+              addScore(60);
+              spawnSplashParticles(k.x, k.y, 12, '#34d399');
+              spawnFloatingText(k.x, k.y - 32, `GATE x${game.combo}!`, '#34d399');
+              playGateSound();
+            }
+          }
+        }
+        game.gates = game.gates.filter((g) => g.y < game.height + 60);
+
+        // Update Particles
+        for (const p of game.particles) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+        }
+        game.particles = game.particles.filter((p) => p.life > 0);
+
+        // Update Floating Texts
+        for (const f of game.floats) {
+          f.y += f.vy * dt;
+          f.life -= dt * 1.15;
+        }
+        game.floats = game.floats.filter((f) => f.life > 0);
+
+        updateHud();
+      }
+
+      /* =========================================================================
+       * 7. RENDERING (Crisp Flat-Arcade 2D)
+       * ========================================================================= */
+      function render() {
+        ctx.save();
+
+        // Screen shake on impact
+        if (game.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * game.shakeIntensity;
+          const sy = (Math.random() - 0.5) * game.shakeIntensity;
+          ctx.translate(sx, sy);
+        }
+
+        // 1. River water gradient
+        const waterGrad = ctx.createLinearGradient(0, 0, game.width, 0);
+        waterGrad.addColorStop(0, '#074863');
+        waterGrad.addColorStop(0.25, '#0b6e91');
+        waterGrad.addColorStop(0.5, '#0e85ab');
+        waterGrad.addColorStop(0.75, '#0b6e91');
+        waterGrad.addColorStop(1, '#074863');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, 0, game.width, game.height);
+
+        // 2. River Current Lanes
+        for (const cur of game.currents) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.beginPath();
+          ctx.roundRect(cur.x - cur.w / 2, cur.y - cur.h / 2, cur.w, cur.h, 24);
+          ctx.fill();
+
+          // Directional chevrons inside current
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          const dir = cur.push > 0 ? 1 : -1;
+          for (let cy = -65; cy <= 65; cy += 42) {
+            ctx.beginPath();
+            ctx.moveTo(cur.x - 10 * dir, cur.y + cy - 10);
+            ctx.lineTo(cur.x + 8 * dir, cur.y + cy);
+            ctx.lineTo(cur.x - 10 * dir, cur.y + cy + 10);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. Ambient flowing water streaks
+        ctx.lineCap = 'round';
+        for (const wl of game.waterLines) {
+          ctx.strokeStyle = `rgba(224, 242, 254, ${wl.alpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(wl.x, wl.y);
+          ctx.lineTo(wl.x, wl.y + wl.len);
+          ctx.stroke();
+        }
+
+        // 4. Riverbanks (left & right rocky/pine shores)
+        const bw = game.bankWidth;
+        ctx.fillStyle = '#0f3d2e';
+        ctx.fillRect(0, 0, bw, game.height);
+        ctx.fillRect(game.width - bw, 0, bw, game.height);
+
+        // Foam shoreline edges
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, bw - 6, game.height);
+        ctx.fillRect(game.width - bw + 6, 0, bw - 6, game.height);
+
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.fillRect(bw - 3, 0, 4, game.height);
+        ctx.fillRect(game.width - bw - 1, 0, 4, game.height);
+
+        // 5. Slalom Flow Gates
+        for (const gate of game.gates) {
+          const lx = gate.x - gate.w / 2;
+          const rx = gate.x + gate.w / 2;
+          ctx.strokeStyle = gate.passed ? 'rgba(52, 211, 153, 0.25)' : 'rgba(52, 211, 153, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(lx, gate.y);
+          ctx.lineTo(rx, gate.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Left & Right Buoys
+          [lx, rx].forEach((bx) => {
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath();
+            ctx.arc(bx, gate.y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          });
+        }
+
+        // 6. Coins
+        for (const coin of game.collectibles) {
+          const scaleX = 0.78 + Math.abs(Math.sin(coin.bob)) * 0.22;
+          ctx.save();
+          ctx.translate(coin.x, coin.y);
+          ctx.scale(scaleX, 1);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(0, 0, coin.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.arc(0, 0, coin.r * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 7. Obstacles (Rocks & Driftwood Logs)
+        for (const obs of game.obstacles) {
+          ctx.save();
+          ctx.translate(obs.x, obs.y);
+          if (obs.type === 'rock') {
+            // Foam ring around rock
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.42)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, 2, obs.r + 4, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Rock body
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            obs.verts.forEach((v, idx) => (idx === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)));
+            ctx.closePath();
+            ctx.fill();
+
+            // Highlight bevel
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.arc(-obs.r * 0.22, -obs.r * 0.22, obs.r * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Driftwood log
+            ctx.rotate(obs.rot);
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+            ctx.beginPath();
+            ctx.roundRect(-obs.w / 2 - 4, -obs.h / 2 - 3, obs.w + 8, obs.h + 6, 12);
+            ctx.fill();
+
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-obs.w / 2, -obs.h / 2, obs.w, obs.h, 9);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 8. Splash & Sparkle Particles
+        for (const p of game.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 9. Player Kayak
+        drawKayak();
+
+        // 10. Floating Score Texts
+        ctx.font = '800 15px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        for (const f of game.floats) {
+          ctx.globalAlpha = Math.max(0, f.life);
+          ctx.fillStyle = '#020617';
+          ctx.fillText(f.text, f.x + 1, f.y + 1);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function drawKayak() {
+        const k = game.kayak;
+        // Blink during brief invulnerability
+        if (game.invulnTimer > 0 && Math.floor(game.invulnTimer * 14) % 2 === 0) {
+          return;
+        }
+
+        ctx.save();
+        ctx.translate(k.x, k.y);
+        ctx.rotate(k.angle);
+
+        // V-shaped wake behind kayak
+        ctx.strokeStyle = k.boostTimer > 0 ? 'rgba(56, 189, 248, 0.7)' : 'rgba(224, 242, 254, 0.35)';
+        ctx.lineWidth = k.boostTimer > 0 ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, 26);
+        ctx.lineTo(-22, 58);
+        ctx.moveTo(6, 26);
+        ctx.lineTo(22, 58);
+        ctx.stroke();
+
+        // Double-bladed paddle (rotates on left/right strokes)
+        const paddleTilt = (k.paddleAnimR - k.paddleAnimL) * 0.55;
+        ctx.save();
+        ctx.rotate(paddleTilt);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-34, 0);
+        ctx.lineTo(34, 0);
+        ctx.stroke();
+
+        // Left & Right Paddle Blades
+        ctx.fillStyle = k.paddleAnimL > 0.1 ? '#38bdf8' : '#0ea5e9';
+        ctx.beginPath();
+        ctx.ellipse(-34, 0, 8, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = k.paddleAnimR > 0.1 ? '#38bdf8' : '#0ea5e9';
+        ctx.beginPath();
+        ctx.ellipse(34, 0, 8, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Kayak Hull
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -32);
+        ctx.quadraticCurveTo(15, -10, 13, 12);
+        ctx.quadraticCurveTo(9, 26, 0, 32);
+        ctx.quadraticCurveTo(-9, 26, -13, 12);
+        ctx.quadraticCurveTo(-15, -10, 0, -32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cockpit & Paddler Helmet
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 7.5, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /* =========================================================================
+       * 8. MAIN ANIMATION LOOP & INPUT WIRING
+       * ========================================================================= */
+      function loop(now) {
+        if (!game.lastTime) game.lastTime = now;
+        const dt = Math.min(0.05, (now - game.lastTime) / 1000);
+        game.lastTime = now;
+
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      function bindEvents() {
+        // Resize listener
+        window.addEventListener('resize', resizeCanvas);
+
+        // Start / Retry / Pause buttons
+        document.getElementById('btnPlay').addEventListener('click', startGame);
+        document.getElementById('btnRetry').addEventListener('click', startGame);
+        document.getElementById('btnResume').addEventListener('click', togglePause);
+        document.getElementById('btnPauseRestart').addEventListener('click', startGame);
+        document.getElementById('btnCenterAction').addEventListener('click', togglePause);
+        document.getElementById('btnUpdate').addEventListener('click', forceAppUpdate);
+
+        // Touch & Mouse paddle buttons
+        const bindPaddleBtn = (id, side) => {
+          const el = document.getElementById(id);
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            triggerPaddle(side);
+          });
+        };
+        bindPaddleBtn('btnLeftPaddle', 'left');
+        bindPaddleBtn('btnRightPaddle', 'right');
+
+        // Keyboard fallback (A/D, ArrowLeft/ArrowRight, Space/Escape)
+        window.addEventListener('keydown', (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+            e.preventDefault();
+            triggerPaddle('left');
+          } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+            e.preventDefault();
+            triggerPaddle('right');
+          } else if (e.code === 'Space') {
+            e.preventDefault();
+            if (game.state === 'start' || game.state === 'gameover') startGame();
+            else togglePause();
+          } else if (e.code === 'Escape') {
+            if (game.state === 'playing' || game.state === 'paused') togglePause();
+          }
+        });
+
+        // Settings Modal
+        const modalSettings = document.getElementById('modalSettings');
+        const openSettings = () => {
+          if (game.state === 'playing') togglePause();
+          modalSettings.classList.remove('hidden');
+        };
+        document.getElementById('btnSettings').addEventListener('click', openSettings);
+        document.getElementById('btnGoSettings').addEventListener('click', openSettings);
+        document.getElementById('btnCloseSettings').addEventListener('click', () => {
+          modalSettings.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.setting-opt').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            settings[btn.dataset.setting] = btn.dataset.value;
+            saveSettings();
+          });
+        });
+
+        document.getElementById('toggleInvert').addEventListener('click', () => {
+          settings.invertLR = !settings.invertLR;
+          saveSettings();
+        });
+
+        document.getElementById('toggleSound').addEventListener('click', () => {
+          settings.sound = !settings.sound;
+          saveSettings();
+          if (settings.sound) playCoinSound(2);
+        });
+
+        document.getElementById('btnResetHighScore').addEventListener('click', () => {
+          highScore = 0;
+          localStorage.setItem(STORAGE_KEYS.highScore, '0');
+          document.getElementById('hudBest').textContent = '0';
+          showToast('Best score reset');
+        });
+
+        // GAN Cube Modal
+        const modalCube = document.getElementById('modalCube');
+        const openCubeModal = () => {
+          if (game.state === 'playing') togglePause();
+          modalCube.classList.remove('hidden');
+        };
+        document.getElementById('btnCubeModal').addEventListener('click', openCubeModal);
+        document.getElementById('btnStartConnect').addEventListener('click', openCubeModal);
+        document.getElementById('btnCloseCube').addEventListener('click', () => {
+          calibrationStep = 0;
+          document.getElementById('calPrompt').classList.add('hidden');
+          modalCube.classList.add('hidden');
+        });
+
+        document.getElementById('btnConnectCube').addEventListener('click', connectGanCubeFlow);
+
+        document.getElementById('btnSaveMac').addEventListener('click', () => {
+          const val = document.getElementById('inputMac').value.trim().toUpperCase();
+          localStorage.setItem(STORAGE_KEYS.mac, val);
+          showToast(val ? 'MAC address saved' : 'MAC address cleared');
+        });
+
+        document.getElementById('btnCalibrate').addEventListener('click', () => {
+          if (!ganConn) {
+            showToast('Pair your GAN cube first!');
+            return;
+          }
+          calibrationStep = 1;
+          const prompt = document.getElementById('calPrompt');
+          prompt.textContent = 'Twist your LEFT hand face now...';
+          prompt.classList.remove('hidden');
+        });
+
+        document.getElementById('btnPresetLR').addEventListener('click', () => {
+          calibrationStep = 0;
+          document.getElementById('calPrompt').classList.add('hidden');
+          settings.leftFace = 'L';
+          settings.rightFace = 'R';
+          saveSettings();
+          showToast('Face mapping reset to L / R');
+        });
+      }
+
+      /* =========================================================================
+       * 9. BOOTSTRAP ON WINDOW LOAD
+       * ========================================================================= */
+      window.onload = function () {
+        injectPwaAssets();
+        loadPersistence();
+        initVersioning();
+        syncSettingsUI();
+        bindEvents();
+        resizeCanvas();
+        updateHud();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
